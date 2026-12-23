@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import React, { useEffect, useLayoutEffect, useRef } from 'react'
 import { useDispatch } from 'react-redux'
 import { useMic, DEFAULT_MIC_SENSITIVITY } from '../../../../api/mic'
 import { useLastEvent } from '../../../../api/events'
+import { useNoSleep } from '../../../../api/misc'
 import { useSetting, useSessionValue } from '../../../../api/settings'
 import { sendMicEvent, toggleDrawer } from '../../../../redux/actions'
 
@@ -81,6 +82,12 @@ export default function MicHandler() {
     }
   }, [active, deviceId, others, dispatch, setActive, setStatus, setDevices])
 
+  return active ? <KeepAwake /> : null
+}
+
+// nobody touches the screen while playing another instrument
+function KeepAwake() {
+  useNoSleep()
   return null
 }
 
@@ -113,6 +120,13 @@ async function listen(deviceId, onNote, onEnded) {
   if (!navigator.mediaDevices || !window.AudioWorkletNode)
     throw new Error('not supported by the browser')
 
+  // iPhones have to know in advance
+  const setAudioSession = type => {
+    if (navigator.audioSession)
+      navigator.audioSession.type = type
+  }
+  setAudioSession('play-and-record')
+
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       // a different device is better than none
@@ -122,14 +136,21 @@ async function listen(deviceId, onNote, onEnded) {
       noiseSuppression: false,
       autoGainControl: false,
     },
+  }).catch(e => {
+    setAudioSession('playback')
+    throw e
   })
   const context = new AudioContext({ latencyHint: 'interactive' })
-  const resume = () => context.resume()
+  // when it's on since the last visit, browsers might wait for a click. phones also
+  // stop it when the screen is locked
+  const resume = () => context.state !== 'running' && context.resume()
   const stop = () => {
     window.removeEventListener('pointerdown', resume)
     window.removeEventListener('keydown', resume)
     stream.getTracks().forEach(track => track.stop())
+    document.removeEventListener('visibilitychange', resume)
     context.close()
+    setAudioSession('playback')
   }
 
   let detector
@@ -139,11 +160,10 @@ async function listen(deviceId, onNote, onEnded) {
     detector.port.onmessage = ({ data }) => data.forEach(onNote)
     context.createMediaStreamSource(stream).connect(detector)
     stream.getTracks().forEach(track => track.onended = onEnded)
-    // when it's on since the last visit, browsers might wait for a click
-    if (context.state !== 'running') {
-      window.addEventListener('pointerdown', resume)
-      window.addEventListener('keydown', resume)
-    }
+    window.addEventListener('pointerdown', resume)
+    window.addEventListener('keydown', resume)
+    document.addEventListener('visibilitychange', resume)
+    resume()
   } catch (e) {
     stop()
     throw e

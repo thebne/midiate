@@ -9,14 +9,19 @@ import { useMic } from '../../api/mic'
 import Piano from '../../gadgets/piano'
 import useSendNotes from '../../gadgets/piano/useSendNotes'
 import Page from '../../ui/page'
+import { isTouch, isPhone } from '../../utils/device'
 import Chicken from './chicken'
 import styles from './style.module.css'
 
-const ENEMY_SPEED = 0.6
+// pixels per millisecond
+const ENEMY_SPEED = .036
+// on short screens they're slower, so there's always time to think
+const MIN_FALL_MS = 14000
+const ENEMY_START_Y = -80
 const LASER_DURATION = 200
 const FEATHER_COUNT = 9
 // chicken and its label
-const ENEMY_HEIGHT = 100
+const ENEMY_HEIGHT = isPhone ? 72 : 100
 const COMBO_TIMEOUT = 1500
 
 // Game modes
@@ -115,11 +120,11 @@ const chordsMatch = (detected, target) => {
 }
 
 // the displayed part of the piano, by the available width
-const getPiano = width => {
-  const [start, end] = width < 800 ? ['C3', 'B4'] : ['A0', 'C8']
+const getPiano = (width, height) => {
+  const [start, end] = isTouch && width < 1100 ? ['C4', 'B5'] : ['A0', 'C8']
   const whites = countWhites(Midi.toMidi(start), Midi.toMidi(end) + 1)
   const keyWidth = width / whites
-  return { start, end, keyWidth, height: Math.round(keyWidth * 6.2) }
+  return { start, end, keyWidth, height: Math.round(Math.min(keyWidth * 6.2, height * .36)) }
 }
 
 const isWhite = midi => ![1, 3, 6, 8, 10].includes(midi % 12)
@@ -136,7 +141,10 @@ const countWhites = (start, end) => {
 const getKeyX = (note, piano) => {
   const start = Midi.toMidi(piano.start)
   const end = Midi.toMidi(piano.end)
-  const midi = Math.min(Math.max(Midi.toMidi(note), start), end)
+  // the same note in another octave, if it's outside of the displayed part
+  let midi = Midi.toMidi(note)
+  while (midi < start) midi += 12
+  while (midi > end) midi -= 12
   return (countWhites(start, midi) + (isWhite(midi) ? .5 : 0)) * piano.keyWidth
 }
 
@@ -196,7 +204,7 @@ export default function ChickenInvaders() {
     return () => window.removeEventListener('resize', updateDimensions)
   }, [])
 
-  const piano = useMemo(() => getPiano(dimensions.width), [dimensions.width])
+  const piano = useMemo(() => getPiano(dimensions.width, dimensions.height), [dimensions])
 
   const spawnParticles = useCallback((x, y) => {
     const newParticles = Array.from({ length: FEATHER_COUNT }, (_, i) => {
@@ -261,7 +269,7 @@ export default function ChickenInvaders() {
     if (gameState !== 'playing') return
 
     const spawnEnemy = () => {
-      const margin = 80
+      const margin = 60
       let target, type
 
       if (gameMode === 'notes') {
@@ -275,13 +283,16 @@ export default function ChickenInvaders() {
         type = 'chord'
       }
 
-      setEnemies(prev => [...prev, {
-        id: Date.now() + Math.random(),
-        target,
-        type,
-        x: Math.random() * (dimensions.width - margin * 2) + margin,
-        y: -80,
-      }])
+      const getX = () => Math.random() * (dimensions.width - margin * 2) + margin
+      setEnemies(prev => {
+        // not on top of the previous one
+        const last = prev[prev.length - 1]
+        let x = getX()
+        for (let i = 0; last && Math.abs(x - last.x) < 90 && i < 10; i++) {
+          x = getX()
+        }
+        return [...prev, { id: Date.now() + Math.random(), target, type, x, y: ENEMY_START_Y }]
+      })
     }
 
     const spawnInterval = MODES[gameMode].spawnInterval
@@ -298,10 +309,17 @@ export default function ChickenInvaders() {
   useEffect(() => {
     if (gameState !== 'playing') return
 
-    const gameLoop = () => {
+    const landingY = dimensions.height - piano.height - ENEMY_HEIGHT
+    const speed = Math.min(ENEMY_SPEED, (landingY - ENEMY_START_Y) / MIN_FALL_MS)
+    let previous = null
+    const gameLoop = now => {
+      // by time, because some screens refresh twice as fast. it stops when the page is
+      // hidden, so don't jump when it's back
+      const elapsed = previous === null ? 0 : Math.min(now - previous, 100)
+      previous = now
       setEnemies(prev => {
-        const updated = prev.map(e => ({ ...e, y: e.y + ENEMY_SPEED }))
-        if (updated.some(e => e.y > dimensions.height - piano.height - ENEMY_HEIGHT)) {
+        const updated = prev.map(e => ({ ...e, y: e.y + speed * elapsed }))
+        if (updated.some(e => e.y > landingY)) {
           endGame('A chicken landed on your piano.')
           return prev
         }

@@ -87,6 +87,7 @@ export default function Heatmap() {
 
   return (
     <Page
+      keyboard="closed"
       className={showHeat ? styles.heat : undefined}
       caption={<Caption />}
       actions={<>
@@ -217,8 +218,8 @@ function Tooltip({ stage, showHeat }) {
       if (!item)
         return setHovered(null)
       const note = NOTES[Array.from(item.parentNode.children).indexOf(item)]
-      const key = item.querySelector('.piano-gadget-noteRender').getBoundingClientRect()
-      const x = key.left + key.width / 2 - stage.getBoundingClientRect().left
+      const key = item.querySelector('.piano-gadget-noteBody')
+      const x = item.offsetLeft + key.offsetLeft + key.offsetWidth / 2
       setHovered(hovered => hovered && hovered.note === note ? hovered : {note, x})
     }
     const onMouseLeave = () => setHovered(null)

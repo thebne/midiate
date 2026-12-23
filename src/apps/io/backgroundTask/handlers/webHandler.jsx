@@ -2,12 +2,16 @@ import React, { useMemo, useState, Fragment, useEffect } from 'react'
 import { connect } from 'react-redux'
 import { sendMidiEvent, setMidiDevices } from "../../../../redux/actions"
 import { useMidiInput } from "../../../../api/midi"
+import { hasWebMidi } from "../../../../utils/device"
 
 // uses WebMIDI
 function WebHandler({sendMidiEvent, setMidiDevices}) {
   const [inputs, setInputs] = useState([])
 
   useEffect(() => {	  
+    if (!hasWebMidi)
+      return
+
 		navigator.requestMIDIAccess().then(function(access) {
       const refresh = e => {
         const inputs = Array.from(access.inputs.values())
@@ -22,7 +26,7 @@ function WebHandler({sendMidiEvent, setMidiDevices}) {
 
       access.onstatechange = refresh
       refresh()
-    })
+    }).catch(e => console.warn('MIDI devices are unavailable', e))
   }, [setMidiDevices, setInputs])
 
   return (

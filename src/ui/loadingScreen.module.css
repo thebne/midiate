@@ -18,7 +18,7 @@
 
 .screen h1 {
   margin: 32px 0 12px;
-  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-size: clamp(2rem, calc(var(--vw) * 5), 3.25rem);
   font-weight: 500;
   line-height: 1.1;
 }
@@ -29,6 +29,20 @@
   color: var(--ink-soft);
   font-size: 1.25rem;
   line-height: 1.5;
+}
+
+:global(.phone) .logo {
+  width: 56px;
+  height: 56px;
+}
+
+:global(.phone) .screen h1 {
+  margin: 12px 0 8px;
+}
+
+:global(.phone) .screen p {
+  margin-bottom: 16px;
+  font-size: 1.125rem;
 }
 
 .actions {

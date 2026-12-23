@@ -3,7 +3,7 @@ import { useSelector, useDispatch, shallowEqual } from 'react-redux'
 import clsx from 'clsx'
 import { CssBaseline } from '@material-ui/core'
 import { ThemeProvider } from '@material-ui/core/styles';
-import { makeStyles } from '@material-ui/core/styles'
+import { makeStyles, useTheme } from '@material-ui/core/styles'
 
 import { addApp } from '../redux/actions'
 import {
@@ -159,6 +159,11 @@ function Content(props) {
 
 function AppLayout(props) {
 	const classes = useStyles()
+  // the bar around the page on phones
+  const pageColor = useTheme().palette.background.default
+  useEffect(() => {
+    document.querySelector('meta[name=theme-color]').content = pageColor
+  }, [pageColor])
   const {isAnyMidiInputActive, children} = props
 
 	return (

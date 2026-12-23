@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from '@material-ui/core/styles'
 import TextField from '@material-ui/core/TextField'
 import Button from '@material-ui/core/Button'
@@ -7,9 +7,12 @@ import clsx from 'clsx'
 import { Note, Scale, Midi } from '@tonaljs/tonal'
 import Piano from '../../gadgets/piano'
 import { useNotes } from '../../api/notes'
+import useFollowNotes from '../../gadgets/piano/useFollowNotes'
 import useSendNotes from '../../gadgets/piano/useSendNotes'
 import Page from '../../ui/page'
-import { useScale } from './settings'
+import Choice from '../../ui/choice'
+import { isTouch, isPhone } from '../../utils/device'
+import { useScale, useShowAllKeys } from './settings'
 import styles from './simulator.module.css'
 
 const ANIMATION_DURATION_S = 15
@@ -17,6 +20,9 @@ const ANIMATION_DURATION_S = 15
 export default function PianoSimulator () {
   const sendNotes = useSendNotes()
   const notes = useNotes()
+  const [showAllKeys] = useShowAllKeys()
+  const scroller = useRef(null)
+  useFollowNotes(scroller, showAllKeys)
   const [scale,] = useScale()
 
   // mark the notes of the scale, if one is selected
@@ -49,8 +55,8 @@ export default function PianoSimulator () {
   , [pressedClasses, scaleClasses])
 
   return (
-    <Page className={styles.root} caption={<ScaleSelect />} actions={<ScaleActions />}>
-      <div className={styles.scroller}>
+    <Page className={clsx(styles.root, showAllKeys && styles.allKeys)} caption={<ScaleSelect />} actions={<ScaleActions />}>
+      <div className={styles.scroller} ref={scroller}>
         <div className={styles.stage}>
           <Piano
             NoteEffectComponent={NoteEffect}
@@ -156,8 +162,23 @@ const allScales = [
 ]
 const allNotes = Scale.get('a chromatic').notes
 
+const toOption = value => ({ value, label: value })
+
 const ScaleSelect = React.memo(function () {
   const [scale, setScale] = useScale()
+
+  if (isPhone)
+    return (
+      <>
+        <Choice label="Key" placeholder="Key" value={scale.pitchClass}
+          options={allNotes.map(toOption)}
+          onChange={v => setScale(scale => ({...scale, pitchClass: v}))} />
+        <Choice label="Scale" placeholder="Scale" value={scale.name}
+          options={allScales.map(toOption)}
+          onChange={v => setScale(scale => ({...scale, name: v}))} />
+      </>
+    )
+
   return (
     <>
       <Autocomplete
@@ -192,14 +213,19 @@ const getRandomScale = () => ({
 const ScaleActions = React.memo(function () {
   const [scale, setScale] = useScale()
   const [random, setRandom] = useState(getRandomScale)
+  const [showAllKeys, setShowAllKeys] = useShowAllKeys()
 
   return (
     <>
+      {isTouch &&
+        <Button onClick={() => setShowAllKeys(!showAllKeys)}>
+          {showAllKeys ? 'Bigger keys' : 'All keys'}
+        </Button>}
       <Button onClick={() => {
         setScale(random)
         setRandom(getRandomScale())
       }}>
-        Try {random.pitchClass} {random.name}
+        {isPhone ? 'Random' : `Try ${random.pitchClass} ${random.name}`}
       </Button>
       <Button onClick={() => setScale({})} disabled={!scale.pitchClass && !scale.name}>
         Clear

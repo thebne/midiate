@@ -15,6 +15,7 @@ import {
 } from '../../redux/selectors'
 import { useMidiInputs } from '../../api/midi'
 import { useMic } from '../../api/mic'
+import { isTouch, hasWebMidi } from '../../utils/device'
 import Page from '../../ui/page'
 import styles from './style.module.css'
 
@@ -70,7 +71,8 @@ function DeviceStatus() {
     names.unshift('your microphone')
   return names.length
     ? `Listening to ${names.join(', ')}`
-    : 'Connect a MIDI keyboard, turn on the microphone, or play with your letter keys'
+    : isTouch ? 'Turn on the microphone, or play on the screen'
+    : `${hasWebMidi ? 'Connect a MIDI keyboard, turn' : 'Turn'} on the microphone, or play with your letter keys`
 }
 
 export const config = {

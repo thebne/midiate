@@ -1,4 +1,5 @@
 import { createMuiTheme } from '@material-ui/core/styles'
+import { isPhone } from '../utils/device'
 
 // The design language: everything is made of what a piano is made of.
 // Ivory, ebony, and a single red for whatever is played, active or recorded.
@@ -57,6 +58,7 @@ const createTheme = (type, easyMode) => {
 
   return createMuiTheme({
     easyMode,
+    mixins: { toolbar: { minHeight: isPhone ? 48 : 64 } },
     palette: {
       type,
       primary: { main: colors['--ink'] },
@@ -77,6 +79,8 @@ const createTheme = (type, easyMode) => {
       MuiButtonBase: { disableRipple: true },
       MuiButton: { disableElevation: true },
       MuiAppBar: { elevation: 0 },
+      // slides by coordinates of the screen, see isPhone
+      MuiDrawer: isPhone ? { transitionDuration: 0 } : {},
       MuiTextField: { InputLabelProps: { shrink: true } },
     },
     overrides: {

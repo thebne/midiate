@@ -25,6 +25,36 @@
   line-height: 1;
 }
 
+/* the big one stays in the middle */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+}
+
+.buttons .record {
+  grid-column: 2;
+}
+
+.controls .play {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.controls .play:disabled {
+  opacity: .3;
+}
+
+@media (hover: hover) {
+  .controls .play:hover {
+    background: var(--hover);
+  }
+}
+
 /* a round button with a red dot that turns into bars, like on any recorder */
 .controls .record {
   width: 76px;
@@ -42,8 +72,10 @@
   transition: transform .2s ease-out, border-radius .2s ease-out;
 }
 
-.record:hover::before {
-  transform: scale(.94);
+@media (hover: hover) {
+  .record:not(.recording):hover::before {
+    transform: scale(.94);
+  }
 }
 
 .record.recording::before {
@@ -58,4 +90,47 @@
 
 .status.recording {
   color: var(--red);
+}
+
+/* phones: next to the notes, not below them */
+:global(.phone) .layout {
+  flex-direction: row-reverse;
+}
+
+:global(.phone) .roll {
+  width: auto;
+  height: 100%;
+}
+
+:global(.phone) .controls {
+  justify-content: center;
+  gap: 10px;
+  width: 128px;
+  padding: 0;
+  border-top: 0;
+  border-right: 1px solid var(--rule);
+}
+
+:global(.phone) .time {
+  font-size: 2rem;
+}
+
+:global(.phone) .buttons {
+  display: flex;
+  gap: 10px;
+}
+
+:global(.phone) .controls .play {
+  width: 44px;
+  height: 44px;
+}
+
+:global(.phone) .controls .record {
+  width: 60px;
+  height: 60px;
+}
+
+:global(.phone) .record::before {
+  width: 42px;
+  height: 42px;
 }

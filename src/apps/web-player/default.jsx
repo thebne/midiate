@@ -1,8 +1,9 @@
-import React, { useCallback } from 'react'
+import React from 'react'
 import clsx from 'clsx'
 import Button from '@material-ui/core/Button'
-import Slider from '@material-ui/core/Slider'
 import Page from '../../ui/page'
+import Range from '../../ui/range'
+import { isPhone } from '../../utils/device'
 import { useInstrumentType, useLoading, useTranspose } from './settings'
 import { getInstrumentName, formatTranspose } from './utils'
 import styles from './style.module.css'
@@ -19,7 +20,9 @@ export default function WebPlayer() {
 
   return (
     <Page
+      keyboard="open"
       caption={!current ? 'Sound is off, choose an instrument'
+        : isPhone && !loading ? getInstrumentName(current)
         : `${loading ? 'Loading' : 'Playing'} ${getInstrumentName(current).toLowerCase()}`}
       actions={<>
         <TransposeControl />
@@ -47,23 +50,12 @@ export default function WebPlayer() {
 
 const TransposeControl = React.memo(function () {
   const [transpose, setTranspose] = useTranspose()
-  const onTransposeChange = useCallback(
-    (e, v) => setTranspose(v),
-    [setTranspose])
 
   return (
     <div className={styles.transpose}>
       <span id="transpose">Transpose</span>
-      <Slider
-        aria-labelledby="transpose"
-        value={transpose}
-        step={0.5}
-        marks={[{value: 0}]}
-        min={-4}
-        max={4}
-        track={false}
-        onChange={onTransposeChange}
-      />
+      <Range aria-labelledby="transpose" width={isPhone ? 90 : 140}
+        min={-4} max={4} step={.5} value={transpose} onChange={setTranspose} />
       <span className={styles.value}>{formatTranspose(transpose)}</span>
     </div>
   )

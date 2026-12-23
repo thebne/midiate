@@ -1,11 +1,11 @@
-import React, { useState, useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Note, Scale, Midi } from "@tonaljs/tonal"
 import { makeStyles } from '@material-ui/core/styles'
 import clsx from 'clsx'
 
 // width of a white key, everything else is relative to it. can be set from outside
-const KEY_WIDTH = 'var(--piano-key-w, 1.5vw)'
-const KEY_HEIGHT = `calc(${KEY_WIDTH} * 6.2)`
+const KEY_WIDTH = 'var(--piano-key-w, calc(var(--vw) * 1.5))'
+const KEY_HEIGHT = `var(--piano-key-h, calc(${KEY_WIDTH} * 6.2))`
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -32,6 +32,14 @@ const useStyles = makeStyles(theme => ({
     padding: 0,
   },
   
+  // fingers play it, rather than scroll, zoom or select
+  playable: {
+    touchAction: 'none',
+    userSelect: 'none',
+    WebkitUserSelect: 'none',
+    WebkitTouchCallout: 'none',
+  },
+
   // ivory and ebony. the color is separate from the light that falls on it, so
   // apps can change only the color
   noteRender: {
@@ -45,7 +53,7 @@ const useStyles = makeStyles(theme => ({
     transition: "translate .09s ease-out, background-color .15s ease-out",
     contain: 'strict',
 
-    '$white:active &, $white.pressed &': {
+    '$white.pressed &': {
       backgroundColor: "#ebe4d8",
       translate: "0 5px",
     },
@@ -60,7 +68,7 @@ const useStyles = makeStyles(theme => ({
       backgroundImage: "linear-gradient(to right, rgba(0,0,0,.4), rgba(255,255,255,.2) 22%, rgba(255,255,255,.04) 45%, rgba(0,0,0,.45))",
       boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 3px -2px rgba(255,255,255,.14), 3px 4px 6px rgba(0,0,0,.42)",
     },
-    '$black:active &, $black.pressed &': {
+    '$black.pressed &': {
       backgroundColor: "#3a3536",
       translate: "0 3px",
     }
@@ -93,6 +101,8 @@ export default function Piano({classNames={}, styles={}, singleOctave,
   startNote, endNote, onPress=null, onRelease=null,
   NoteEffectComponent, NoteEffectProps={}}) {
   const classes = useStyles()
+  const list = useRef(null)
+  usePointers(list, onPress, onRelease)
 
   // Memoize getClass to prevent recreation on every render
   const getClass = useCallback(
@@ -129,7 +139,8 @@ export default function Piano({classNames={}, styles={}, singleOctave,
     <div className={getClass('root')}>
       <div className={getClass('pianoContainer')}>
         <div className={getClass('pianoBody')}>
-          <ul className={getClass('notesList')}>
+          <ul className={clsx(getClass('notesList'), onPress && classes.playable)}
+            ref={list} data-touch={onPress && true}>
             {notes.map(n => 			
               <PianoKey 
                 key={n} 
@@ -139,8 +150,6 @@ export default function Piano({classNames={}, styles={}, singleOctave,
                 getClass={getClass}
                 NoteEffectComponent={NoteEffectComponent}
                 NoteEffectProps={NoteEffectProps[n]}
-                onPress={onPress}
-                onRelease={onRelease}
               />
 
             )}
@@ -151,30 +160,62 @@ export default function Piano({classNames={}, styles={}, singleOctave,
   )
 }
 
-const PianoKey = React.memo(({note, className, style, getClass, 
-  onPress, onRelease, NoteEffectComponent, NoteEffectProps}) => { 
-
-  const [, setPressed] = useState(false)
-  const onMouseDown = useCallback(e => {
+// Play with the mouse or with any number of fingers. Sliding to another key plays it
+function usePointers(list, onPress, onRelease) {
+  useEffect(() => {
     if (!onPress)
       return
-    onPress(note)
-    setPressed(true)
-  }, [note, onPress])
-  const onMouseUp = useCallback(e => {
-    if (!onRelease)
-      return
-    onRelease(note)
-    setPressed(false)
-  }, [note, onRelease])
-  const onMouseOut = useCallback(e => {
-    setPressed(pressed => {
-      if (!onRelease || !pressed)
-        return pressed
-      onRelease(note)
-      return false
-    })
-  }, [note, onRelease])
+    const element = list.current
+    // which key each finger is on
+    const pointers = new Map()
+    const move = (id, note) => {
+      const previous = pointers.get(id)
+      if (note === previous)
+        return
+      pointers.delete(id)
+      // another finger might be on the same key
+      const isHeld = n => Array.from(pointers.values()).includes(n)
+      if (previous && !isHeld(previous) && onRelease)
+        onRelease(previous)
+      if (note && !isHeld(note))
+        onPress(note)
+      if (note !== undefined)
+        pointers.set(id, note)
+    }
+    // null when it's not on a key
+    const getNote = e => {
+      const target = document.elementFromPoint(e.clientX, e.clientY)
+      const key = target && target.closest('[data-note]')
+      return key && element.contains(key) ? key.getAttribute('data-note') : null
+    }
+
+    const onDown = e => {
+      if (e.button === 0)
+        move(e.pointerId, getNote(e))
+    }
+    const onMove = e => pointers.has(e.pointerId) && move(e.pointerId, getNote(e))
+    const onUp = e => pointers.has(e.pointerId) && move(e.pointerId, undefined)
+    // opens on a long touch
+    const onContextMenu = e => e.preventDefault()
+
+    element.addEventListener('pointerdown', onDown)
+    element.addEventListener('contextmenu', onContextMenu)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      element.removeEventListener('pointerdown', onDown)
+      element.removeEventListener('contextmenu', onContextMenu)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      Array.from(pointers.keys()).forEach(id => move(id, undefined))
+    }
+  }, [list, onPress, onRelease])
+}
+
+const PianoKey = React.memo(({note, className, style, getClass,
+  NoteEffectComponent, NoteEffectProps}) => { 
 
   const type = Note.accidentals(Note.simplify(note)).length ? "black" : "white"
 
@@ -187,9 +228,7 @@ const PianoKey = React.memo(({note, className, style, getClass,
       // black / white
       getClass(type), 
     )}
-    onMouseDown={onMouseDown}
-    onMouseUp={onMouseUp}
-    onMouseOut={onMouseOut}
+    data-note={note}
     >
       <div className={getClass('noteBody')}>
         <div className={getClass('noteRender')} style={style} />

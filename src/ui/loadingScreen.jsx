@@ -10,6 +10,7 @@ import { switchForegroundApp } from '../redux/actions'
 import { useMic } from '../api/mic'
 import Logo from '../logo.svg?react'
 import { useSessionStorage } from '../utils/react'
+import { isTouch, hasWebMidi } from '../utils/device'
 import { DEFAULT_APP_ID } from '../constants'
 import styles from './loadingScreen.module.css'
 
@@ -31,9 +32,11 @@ function LoadingScreen({isAnyMidiInputActive, switchForegroundApp}) {
           <Logo className={styles.logo} />
           <h1>Bring any piano</h1>
           <p>
-            Let the microphone listen to a real one, or plug in a MIDI keyboard
-            and it will be recognized right away. The letters on your computer’s
-            keyboard play notes too.
+            Let the microphone listen to a real one
+            {hasWebMidi && ', or plug in a MIDI keyboard and it will be recognized right away'}.
+            {' '}
+            {isTouch ? 'You can also play on the screen.'
+              : 'The letters on your computer’s keyboard play notes too.'}
           </p>
           <div className={styles.actions}>
             <Button variant="contained" color="primary" onClick={() => {

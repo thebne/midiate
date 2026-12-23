@@ -14,6 +14,8 @@ import { useChordHistory } from './settings'
 import { useSetting } from '../../api/settings'
 import { useNoSleep } from '../../api/misc'
 import Page from '../../ui/page'
+import Choice from '../../ui/choice'
+import { isPhone } from '../../utils/device'
 import { SettingRow } from '../../ui/settingRow'
 import styles from './style.module.css'
 
@@ -25,6 +27,7 @@ export default function App() {
 
   return (
     <Page
+      keyboard="open"
       caption={<Caption />}
       actions={<>
         <Button onClick={() => setShowOptions(true)}>Options</Button>
@@ -108,15 +111,19 @@ function OptionsDialog({ open, onClose }) {
             onChange={note => setRange(([start]) => [start, note])} />
         </SettingRow>
         <SettingRow name="Name chords" description="By their notes, or by their role in a key">
-          <Select
-            value={relativeScale}
-            onChange={e => setRelativeScale(e.target.value)}
-          >
-            <MenuItem value={false}>By notes</MenuItem>
-            {Scale.get('a chromatic').notes.map(n => (
-              <MenuItem key={n} value={n}>In {n}</MenuItem>
-            ))}
-          </Select>
+          {isPhone
+            ? <Choice label="Name chords" value={relativeScale} onChange={setRelativeScale}
+                options={[{ value: false, label: 'By notes' },
+                  ...Scale.get('a chromatic').notes.map(n => ({ value: n, label: `In ${n}` }))]} />
+            : <Select
+                value={relativeScale}
+                onChange={e => setRelativeScale(e.target.value)}
+              >
+                <MenuItem value={false}>By notes</MenuItem>
+                {Scale.get('a chromatic').notes.map(n => (
+                  <MenuItem key={n} value={n}>In {n}</MenuItem>
+                ))}
+              </Select>}
         </SettingRow>
       </DialogContent>
       <DialogActions>
@@ -126,11 +133,20 @@ function OptionsDialog({ open, onClose }) {
   )
 }
 
+const KEY_OPTIONS = [{ value: null, label: 'Any' }]
+for (let midi = 21; midi <= 108; midi++) {
+  KEY_OPTIONS.push({ value: midi, label: Midi.midiToNoteName(midi) })
+}
+
 // edits a MIDI number by its note name. only valid names are saved
 function NoteField({ value, onChange, placeholder }) {
   const [text, setText] = useState(
     typeof value === 'number' ? Midi.midiToNoteName(value) : '')
   const isValid = !text || Midi.toMidi(text) !== null
+
+  if (isPhone)
+    return <Choice label="Key" placeholder={placeholder} value={value} options={KEY_OPTIONS}
+      onChange={onChange} />
 
   return (
     <TextField

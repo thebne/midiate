@@ -1,0 +1,44 @@
+.root {
+  --key-w: max(calc(calc(var(--vw) * 100) / 52), 46px);
+  --key-h: min(180px, calc(var(--vh) * 34));
+  flex: none;
+  border-top: 1px solid var(--rule);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 4px;
+}
+
+/* in the middle, also when it's alone */
+.bar > :global(.MuiButton-root) {
+  margin: 0 auto;
+  padding: 2px 12px;
+}
+
+.bar :global(.MuiIconButton-root) {
+  padding: 5px 24px;
+  border-radius: 6px;
+}
+
+.scroller {
+  overflow: hidden;
+}
+
+.keys {
+  --piano-key-w: var(--key-w);
+  --piano-key-h: var(--key-h);
+  width: calc(var(--key-w) * 52);
+  height: var(--key-h);
+}
+
+.keys :global(.piano-gadget-white.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #f4d3cd;
+}
+
+.keys :global(.piano-gadget-black.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #6d1a21;
+}

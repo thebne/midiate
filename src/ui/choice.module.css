@@ -1,0 +1,41 @@
+.button {
+  flex: none;
+  max-width: 180px;
+}
+
+.button.empty {
+  color: var(--ink-soft);
+}
+
+.button span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.option {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: 400 1.0625rem/1.2 var(--font);
+  text-align: left;
+}
+
+.option:active {
+  background: var(--hover);
+}
+
+.option.current {
+  color: var(--red);
+  font-weight: 500;
+}
