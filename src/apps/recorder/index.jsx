@@ -2,7 +2,7 @@ import React, { useCallback, useState, useEffect } from 'react'
 import clsx from 'clsx'
 import Button from '@material-ui/core/Button'
 import ButtonBase from '@material-ui/core/ButtonBase'
-import MicIcon from '@material-ui/icons/Mic'
+import RecordIcon from '@material-ui/icons/FiberManualRecord'
 import { useLastEvent } from '../../api/events'
 import { useToggleStatusBarVisibility,
   useSessionValue } from '../../api/settings'
@@ -177,7 +177,7 @@ export function StatusBar() {
 
   return (
     <span className={clsx(styles.status, shouldRecord && styles.recording)}>
-      <MicIcon />
+      <RecordIcon />
     </span>
   )
 }
@@ -186,5 +186,5 @@ export const config = {
   id: "RECORDER",
   name: "Recorder",
   description: "Save what you play as MIDI",
-  icon: MicIcon,
+  icon: RecordIcon,
 }

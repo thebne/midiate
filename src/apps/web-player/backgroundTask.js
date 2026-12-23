@@ -72,7 +72,9 @@ export default function () {
 
   // layout effect, so sound doesn't wait for the screen to be painted
   useLayoutEffect(() => {
-    if (!lastEvent)
+    // what the microphone hears is already heard by everyone. playing it again would
+    // also make the microphone hear it again
+    if (!lastEvent || lastEvent.source.type === 'mic')
       return 
 
     if (lastEvent.messageType === 'noteon') {

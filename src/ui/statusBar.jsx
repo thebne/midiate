@@ -16,6 +16,7 @@ import {
   switchForegroundApp, 
 } from '../redux/actions'
 import Drawer from './drawer'
+import MicButton from './micButton'
 import styles from './statusBar.module.css'
 
 function StatusBar({foregroundAppConfig, foregroundAppId, 
@@ -35,6 +36,7 @@ function StatusBar({foregroundAppConfig, foregroundAppId,
             </StatusBarItem>
           )}
         </div>
+        <MicButton />
         <Drawer apps={apps} items={drawerItems} />
       </Toolbar>
     </AppBar>

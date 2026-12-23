@@ -5,6 +5,7 @@ import ToggleButtonGroup from '@material-ui/lab/ToggleButtonGroup'
 import { Note, Midi } from '@tonaljs/tonal'
 import { useNotes } from '../../api/notes'
 import { detect } from '../../api/chords'
+import { useMic } from '../../api/mic'
 import Piano from '../../gadgets/piano'
 import useSendNotes from '../../gadgets/piano/useSendNotes'
 import Page from '../../ui/page'
@@ -155,6 +156,7 @@ const GamePiano = React.memo(function GamePiano({ start, end }) {
 
 export default function ChickenInvaders() {
   const notes = useNotes()
+  const { active: isMicActive } = useMic()
   const [gameState, setGameState] = useState('start')
   const [gameMode, setGameMode] = useState('notes')
   const [score, setScore] = useState(0)
@@ -244,6 +246,15 @@ export default function ChickenInvaders() {
     if (spawnIntervalRef.current) clearInterval(spawnIntervalRef.current)
     if (comboTimeoutRef.current) clearTimeout(comboTimeoutRef.current)
   }, [])
+
+  // the microphone might mishear, so it's more forgiving
+  const onMistake = useCallback(reason => {
+    if (isMicActive) {
+      setCombo(0)
+    } else {
+      endGame(reason)
+    }
+  }, [isMicActive, endGame])
 
   // Spawn enemies based on game mode
   useEffect(() => {
@@ -367,10 +378,10 @@ export default function ChickenInvaders() {
         const targetEnemy = matchingEnemies[Math.floor(Math.random() * matchingEnemies.length)]
         hitEnemy(targetEnemy, [playedNote])
       } else {
-        endGame(`You played ${formatNote(playedNote)}, and no chicken asked for it.`)
+        onMistake(`You played ${formatNote(playedNote)}, and no chicken asked for it.`)
       }
     })
-  }, [notes, enemies, gameState, gameMode, endGame, hitEnemy])
+  }, [notes, enemies, gameState, gameMode, onMistake, hitEnemy])
 
   // Handle chord input (triads and complex modes)
   useEffect(() => {
@@ -415,11 +426,11 @@ export default function ChickenInvaders() {
 
     // Wrong chord - only end game if there are enemies on screen
     if (!foundMatch && enemies.some(e => e.type === 'chord')) {
-      endGame(`You played ${detectedChords[0]}, and no chicken asked for it.`)
+      onMistake(`You played ${detectedChords[0]}, and no chicken asked for it.`)
     }
 
     lastChordsRef.current = [...detectedChords]
-  }, [detectedChords, enemies, gameState, gameMode, notes, endGame, hitEnemy])
+  }, [detectedChords, enemies, gameState, gameMode, notes, onMistake, hitEnemy])
 
   // Laser geometry
   const getLaserStyle = (laser) => {
@@ -497,7 +508,8 @@ export default function ChickenInvaders() {
           <div className={styles.screen}>
             <Chicken className={styles.chicken} />
             <h2>C-hicken Invaders</h2>
-            <p>{MODES[gameMode].description} One mistake ends the game.</p>
+            <p>{MODES[gameMode].description}{' '}
+              {isMicActive ? 'A wrong note ends your streak.' : 'One mistake ends the game.'}</p>
             <Button variant="contained" color="primary" onClick={() => startGame(gameMode)}>
               Start
             </Button>

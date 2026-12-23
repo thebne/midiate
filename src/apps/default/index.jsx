@@ -14,6 +14,7 @@ import {
   getApps,
 } from '../../redux/selectors'
 import { useMidiInputs } from '../../api/midi'
+import { useMic } from '../../api/mic'
 import Page from '../../ui/page'
 import styles from './style.module.css'
 
@@ -65,9 +66,11 @@ function Key({name, description, icon: Icon = AppDefaultIcon, href, onClick}) {
 
 function DeviceStatus() {
   const names = useMidiInputs().filter(i => i.active).map(i => i.name)
+  if (useMic().status === 'on')
+    names.unshift('your microphone')
   return names.length
     ? `Listening to ${names.join(', ')}`
-    : 'No MIDI keyboard connected, play with your computer’s letter keys'
+    : 'Connect a MIDI keyboard, turn on the microphone, or play with your letter keys'
 }
 
 export const config = {
