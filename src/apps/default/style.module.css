@@ -1,0 +1,165 @@
+.piano {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+}
+
+.white {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 clamp(10px, 1.2vw, 24px) clamp(24px, 4vh, 40px);
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--ivory) linear-gradient(to right,
+    rgba(80, 55, 30, .1), transparent 5%, transparent 94%, rgba(80, 55, 30, .12));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset -1px 0 0 rgba(60, 42, 30, .35),
+    0 0 6px rgba(0, 0, 0, .2);
+  color: var(--ebony);
+  font-family: var(--font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: translate .12s ease-out, background-color .2s ease-out;
+}
+
+.white svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 14px;
+  transition: color .2s ease-out;
+}
+
+.name {
+  font-size: clamp(1rem, 1.4vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.description {
+  /* two lines, so names are aligned to each other */
+  min-height: 2.6em;
+  margin-top: 6px;
+  color: rgba(29, 26, 27, .64);
+  font-size: clamp(1rem, .95vw, 1.375rem);
+  line-height: 1.3;
+}
+
+.white:hover svg,
+.white:focus-visible svg {
+  color: #c4262e;
+}
+
+/* a key that's pressed sinks */
+.white:hover {
+  translate: 0 4px;
+}
+
+.white:active {
+  background-color: #f4d3cd;
+  translate: 0 10px;
+}
+
+.white:focus-visible {
+  z-index: 1;
+  outline-offset: -6px;
+}
+
+/* zero-width, sits between two white keys */
+.seam {
+  position: relative;
+  z-index: 2;
+  width: 0;
+  pointer-events: none;
+}
+
+.black {
+  position: absolute;
+  top: 0;
+  left: calc(100vw / 7 * -.28);
+  width: calc(100vw / 7 * .56);
+  height: 56%;
+  border-radius: 3px 3px 8px 8px;
+  background: var(--ebony) linear-gradient(to right,
+    rgba(0, 0, 0, .45), rgba(255, 255, 255, .13) 8%, rgba(255, 255, 255, .03) 24%, transparent 80%, rgba(0, 0, 0, .5));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .25),
+    inset 0 -18px 8px -8px rgba(255, 255, 255, .09),
+    6px 8px 14px rgba(0, 0, 0, .35);
+}
+
+/* in smaller windows texts take more lines, keep them aligned between keys */
+@media (max-width: 1250px) {
+  .name {
+    min-height: 2.3em;
+  }
+
+  .description {
+    min-height: 3.9em;
+  }
+}
+
+/* on phones the piano is turned on its side */
+@media (max-width: 760px) {
+  .piano {
+    top: 8px;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .white {
+    flex: 1 0 76px;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 20px 0 44%;
+    border-radius: 0 3px 3px 0;
+    background-image: linear-gradient(rgba(80, 55, 30, .06), transparent 12%, transparent 88%, rgba(80, 55, 30, .1));
+    box-shadow: inset 0 -1px 0 rgba(60, 42, 30, .35);
+  }
+
+  .white svg {
+    display: none;
+  }
+
+  .name {
+    min-height: 0;
+    font-size: 1.25rem;
+  }
+
+  .description {
+    min-height: 0;
+    margin-top: 2px;
+  }
+
+  .white:hover {
+    translate: none;
+  }
+
+  .white:active {
+    translate: -6px 0;
+  }
+
+  .seam {
+    width: 100%;
+    height: 0;
+  }
+
+  .black {
+    top: -22px;
+    left: 0;
+    width: 38%;
+    height: 44px;
+    border-radius: 0 6px 6px 0;
+    background-image: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 30%, rgba(0, 0, 0, .4));
+    box-shadow: 3px 4px 8px rgba(0, 0, 0, .35);
+  }
+}

@@ -3,6 +3,10 @@ import { Note, Scale, Midi } from "@tonaljs/tonal"
 import { makeStyles } from '@material-ui/core/styles'
 import clsx from 'clsx'
 
+// width of a white key, everything else is relative to it. can be set from outside
+const KEY_WIDTH = 'var(--piano-key-w, 1.5vw)'
+const KEY_HEIGHT = `calc(${KEY_WIDTH} * 6.2)`
+
 const useStyles = makeStyles(theme => ({
   root: {
     height: "100%",
@@ -14,7 +18,6 @@ const useStyles = makeStyles(theme => ({
   pianoContainer: {
     display: "flex",
     justifyContent: "center",
-    marginBottom: "4vh",
   },
   
   pianoBody: {
@@ -24,52 +27,52 @@ const useStyles = makeStyles(theme => ({
   
   notesList: {
     display: "flex",
-    height: "9.5vw",
-    maxWidth: "98vw",
-    padding: "0 1vw 1vw 1vw",
-    marginBlockStart: 0,
+    height: KEY_HEIGHT,
+    margin: 0,
+    padding: 0,
   },
   
+  // ivory and ebony. the color is separate from the light that falls on it, so
+  // apps can change only the color
   noteRender: {
-    height: "10vw",
-    width: "1.5vw",
-    zIndex: 1,
-    borderLeft: "1px solid #bbb",
-    borderBottom: "1px solid #bbb",
-    borderRadius: "0 0 5px 5px",
-    boxShadow: "-1px 0 0 rgba(255,255,255,0.8) inset,0 0 5px #ccc inset,0 0 3px rgba(0,0,0,0.2)",
-    background: "linear-gradient(to bottom,#eee 0%,#fff 100%)",
+    height: KEY_HEIGHT,
+    width: KEY_WIDTH,
+    borderRadius: "2px 2px 4px 4px",
+    backgroundColor: "#fdfaf2",
+    backgroundImage: "linear-gradient(to right, rgba(80,55,30,.14), transparent 16%, transparent 80%, rgba(80,55,30,.16))",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,.8), inset 0 -6px 5px -3px rgba(70,45,25,.28), inset -1px 0 0 rgba(60,42,30,.4), 0 0 5px rgba(0,0,0,.25)",
+    // translate and not transform, which apps use for moving the keys
+    transition: "translate .09s ease-out, background-color .15s ease-out",
     contain: 'strict',
 
     '$white:active &, $white.pressed &': {
-      borderTop: "1px solid #777",
-      borderLeft: "1px solid #999",
-      borderBottom: "1px solid #999",
-      boxShadow: "2px 0 3px rgba(0,0,0,0.1) inset,-5px 5px 20px rgba(0,0,0,0.2) inset,0 0 3px rgba(0,0,0,0.2)",
-      background: "linear-gradient(to bottom,#fff 0%,#e9e9e9 100%)",
+      backgroundColor: "#ebe4d8",
+      translate: "0 5px",
     },
     
     '$black &': {
       position: 'relative',
-      height: '6vw',
-      width: '.8vw',
+      height: `calc(${KEY_HEIGHT} * .62)`,
+      width: `calc(${KEY_WIDTH} * .56)`,
       zIndex: 2,
-      border: '1px solid #000',
-      borderRadius: '0 0 3px 3px',
-      boxShadow: '-1px -1px 2px rgba(255,255,255,0.2) inset,0 -5px 2px 3px rgba(0,0,0,0.4) inset,0 2px 4px rgba(0,0,0,0.3)',
-      background: 'linear-gradient(45deg,#222 0%,#555 100%)',
+      borderRadius: '2px 2px 3px 3px',
+      backgroundColor: "#1d1a1b",
+      backgroundImage: "linear-gradient(to right, rgba(0,0,0,.4), rgba(255,255,255,.2) 22%, rgba(255,255,255,.04) 45%, rgba(0,0,0,.45))",
+      boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -8px 3px -2px rgba(255,255,255,.14), 3px 4px 6px rgba(0,0,0,.42)",
     },
     '$black:active &, $black.pressed &': {
-      boxShadow: '-1px -1px 2px rgba(255,255,255,0.2) inset,0 -2px 2px 3px rgba(0,0,0,0.6) inset,0 1px 2px rgba(0,0,0,0.5)',
-      background: 'linear-gradient(to right,#444 0%,#222 100%)',
+      backgroundColor: "#3a3536",
+      translate: "0 3px",
     }
   },
   
-  noteBody: {},
+  noteBody: {
+    position: "relative",
+  },
   black: {
     '& $noteBody': {
       position: "absolute",
-      left: "-.4vw",
+      left: `calc(${KEY_WIDTH} * -.28)`,
     },
   },
   white: {},
@@ -79,14 +82,6 @@ const useStyles = makeStyles(theme => ({
     padding: 0,
     listStyle: "none",
     position: "relative",
-    float: "left",
-
-    '&:first-child': {
-      borderRadius: '5px 0 5px 5px',
-    },
-    '&:last-child': {
-      borderRadius: '0 5px 5px 5px',
-    },
   },
 }))
 
@@ -127,7 +122,8 @@ export default function Piano({classNames={}, styles={}, singleOctave,
       // translate range back from midi numbers to textual notes
       return [...Array(endMidi - startMidi + 1).keys()].map(m => Note.fromMidi(startMidi + m))
     }
-  }, [singleOctave, startNote, endNote, classNames])
+    // classNames are only used by singleOctave
+  }, [singleOctave, startNote, endNote, singleOctave && classNames])
 	
 	return (
     <div className={getClass('root')}>

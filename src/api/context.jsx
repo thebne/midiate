@@ -1,4 +1,4 @@
-import React, { useContext } from 'react' 
+import React, { Suspense, useContext } from 'react' 
 
 const AppContext = React.createContext(null)
 
@@ -6,7 +6,10 @@ const AppContext = React.createContext(null)
 export const wrapContext = (component, config) => {
   return React.memo(() => (
     <AppContext.Provider value={config}>
-      {React.createElement(component)}
+      {/* components may be lazy */}
+      <Suspense fallback={null}>
+        {React.createElement(component)}
+      </Suspense>
     </AppContext.Provider>
   ))
 }

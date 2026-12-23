@@ -1,0 +1,109 @@
+.stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 88px;
+  left: 0;
+  overflow: hidden;
+  /* for cq* units */
+  container-type: size;
+}
+
+.welcome,
+.chord {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.welcome {
+  color: var(--ink-soft);
+  font-size: clamp(2rem, 7cqmin, 4rem);
+}
+
+.name {
+  color: var(--red);
+  /* as big as possible, but long names still fit */
+  font-size: min(38cqh, calc(150cqw / var(--length)), 20rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+
+.others {
+  min-height: 1.4em;
+  margin-top: .6em;
+  padding: 0 24px;
+  color: var(--ink-soft);
+  font-size: clamp(1.125rem, 3.6cqh, 1.75rem);
+  line-height: 1.4;
+}
+
+/* only transform and opacity are animated, so it's done on the GPU */
+.enter {
+  opacity: 0;
+  transform: scale(.94);
+}
+
+.enterActive {
+  opacity: 1;
+  transform: none;
+  transition: transform .15s ease-out, opacity .1s ease-out;
+}
+
+.exit {
+  opacity: .5;
+}
+
+.exit .name {
+  color: var(--ink);
+}
+
+.exit .others {
+  visibility: hidden;
+}
+
+.exitActive {
+  opacity: 0;
+  transform: translateY(-40cqh) scale(.4);
+  transition: transform .9s ease-out, opacity .7s ease-out;
+}
+
+/* newest at the end */
+.history {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 28px;
+  height: 88px;
+  margin: 0;
+  padding: 0 24px;
+  overflow: hidden;
+  align-items: center;
+  color: var(--ink-soft);
+  font-size: 1.5rem;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.history li:last-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.noteField {
+  flex: none;
+  width: 96px;
+}

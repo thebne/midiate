@@ -1,101 +1,253 @@
-.buttons {
-  width: 100%;
-  position: absolute;
-  top: 0;
-  z-index: 100;
-}
-
 .root {
+  /* 52 white keys, edge to edge */
+  --key-w: max(calc(100vw / 52), 13px);
+  --key-h: calc(var(--key-w) * 6.2);
+  --headroom: 48px;
+
   height: 100%;
 }
 
-.root :global(.piano-gadget-root) {
-  justify-content: flex-end;
+.scroller {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-.root :global(.piano-gadget-pianoContainer) {
+.stage {
   position: relative;
+  height: 100%;
+  min-width: calc(var(--key-w) * 52);
+  container-type: size;
 }
 
-.root :global(.piano-gadget-pianoBody)::before {
-  content: '';
+.stage > * {
+  /* how far a key can stretch above its resting height */
+  --stretch: calc(100cqh - var(--key-h) - var(--headroom));
+  /* how far the piano is raised from the bottom of the screen */
+  --lift: 0px;
+}
+
+/* heat map: a piano at rest, a little above the center */
+.heat .stage > * {
+  --lift: calc((100cqh - var(--key-h)) * .54);
+}
+
+/* number of strikes, on faint lines behind the piano */
+.grid {
   position: absolute;
+  bottom: var(--key-h);
   left: 0;
-  right: 0;
-  top: -40vw;
-  height: 40vw;
+  width: 100%;
+  height: var(--stretch);
   pointer-events: none;
-  z-index: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(180, 180, 180, 0.2) 0,
-    rgba(180, 180, 180, 0.2) 1px,
-    transparent 1px,
-    transparent 2vw
-  );
 }
 
-.root :global(.piano-gadget-noteRender) {
-  z-index: 1;
-  will-change: height;
-  transition: height .3s ease-out;
+.gridLine {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 0 0 3px 24px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  transform: translateY(calc(var(--level) * var(--stretch) * -1));
+  transition: transform .45s cubic-bezier(.15, .85, .25, 1);
+  animation: appear .45s ease-out;
 }
 
-.root :global(.piano-gadget-pianoBody) {
-  overflow: visible;
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+/* fit the shared piano gadget to the stage; keys run off the bottom of the screen */
+.root :global(.piano-gadget-pianoContainer) {
+  margin-bottom: 0;
+  transform: translateY(calc(var(--lift) * -1));
+  transition: transform .45s cubic-bezier(.15, .85, .25, 1);
 }
 
 .root :global(.piano-gadget-notesList) {
-  overflow: visible;
-  height: auto;
-  align-items: flex-end;
-}
-
-.root :global(.piano-gadget-noteItem) {
-  float: none;
-  display: inline-block;
-  vertical-align: bottom;
-  height: 10vw;
-  position: relative;
+  height: var(--key-h);
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 .root :global(.piano-gadget-white) {
-  width: 1.5vw;
+  --rest-h: var(--key-h);
+  flex: none;
+  width: var(--key-w);
 }
 
 .root :global(.piano-gadget-black) {
+  --rest-h: calc(var(--key-h) * .62);
+  flex: none;
   width: 0;
 }
 
-.root :global(.piano-gadget-white) :global(.piano-gadget-noteBody) {
-  position: absolute;
-  bottom: 0;
-  height: 10vw;
-  width: 1.5vw;
-  overflow: visible;
+.root :global(.piano-gadget-noteBody) {
+  position: relative;
+  height: var(--rest-h);
 }
 
-.root :global(.piano-gadget-white) :global(.piano-gadget-noteRender) {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-}
-
-/* Black keys: keep at top of piano, bars grow upward */
 .root :global(.piano-gadget-black) :global(.piano-gadget-noteBody) {
   position: absolute;
-  top: 0;
-  left: -.4vw;
-  height: 6vw;
-  width: .8vw;
-  overflow: visible;
+  left: calc(var(--key-w) * -.28);
+  width: calc(var(--key-w) * .56);
 }
 
-.root :global(.piano-gadget-black) :global(.piano-gadget-noteRender) {
+/* hide the part of each key that slides past its foot. in the histogram, white keys
+   don't need it: they're cut by the edge of the screen */
+.root :global(.piano-gadget-black) :global(.piano-gadget-noteBody),
+.heat :global(.piano-gadget-noteBody) {
+  clip-path: inset(-200vh -20px 0 -20px);
+}
+
+.root :global(.piano-gadget-black) :global(.piano-gadget-noteBody) {
+  z-index: 2;
+}
+
+/* the piano keys are the bars. Every key is always full length and slides up from
+   below its resting place: moving is done on the GPU, while changing its height
+   would redraw it on every frame. White and black keys share the same zero line.
+   The colour is set per key; everything here is only light falling on it. */
+.root :global(.piano-gadget-noteItem) :global(.piano-gadget-noteRender) {
   position: absolute;
   bottom: 0;
   left: 0;
-  right: 0;
+  width: 100%;
+  height: calc(var(--rest-h) + var(--stretch));
+  border: 0;
+  transform: translateY(calc((1 - var(--level, 0)) * var(--stretch)));
+  will-change: transform;
+  transition:
+    transform .45s cubic-bezier(.15, .85, .25, 1),
+    translate .09s ease-out,
+    background-color .3s ease-out;
 }
 
+.root :global(.piano-gadget-noteItem.piano-gadget-white) :global(.piano-gadget-noteRender) {
+  border-radius: 2px 2px 0 0;
+  background-image: linear-gradient(to right,
+    rgba(80, 55, 30, .14), transparent 16%, transparent 80%, rgba(80, 55, 30, .16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .8),
+    inset -1px 0 0 rgba(60, 42, 30, .4),
+    0 0 5px rgba(0, 0, 0, .25);
+}
+
+.root :global(.piano-gadget-noteItem.piano-gadget-black) :global(.piano-gadget-noteRender) {
+  border-radius: 2px 2px 0 0;
+  background-image: linear-gradient(to right,
+    rgba(0, 0, 0, .4), rgba(255, 255, 255, .2) 22%, rgba(255, 255, 255, .04) 45%, rgba(0, 0, 0, .45));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .35),
+    3px 4px 6px rgba(0, 0, 0, .42);
+}
+
+/* the front edge of a white key, and the shadow under it */
+.root :global(.piano-gadget-white)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--rest-h) - 8px);
+  left: 0;
+  width: 100%;
+  height: 8px;
+  background: linear-gradient(rgba(70, 45, 25, 0), rgba(70, 45, 25, .3));
+  box-shadow: 0 9px 8px -5px rgba(0, 0, 0, .4);
+  pointer-events: none;
+}
+
+/* the front edge of a black key stays put while the key moves behind it */
+.root :global(.piano-gadget-black)::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--rest-h) - 10px);
+  left: calc(var(--key-w) * -.28);
+  width: calc(var(--key-w) * .56);
+  height: 10px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .16) 50%, rgba(0, 0, 0, .25));
+  box-shadow: 3px 4px 6px rgba(0, 0, 0, .42);
+  pointer-events: none;
+}
+
+/* a held key sinks, and falls into its neighbours' shade */
+.root :global(.piano-gadget-noteItem) :global(.piano-gadget-noteRender)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(110, 70, 30, .2);
+  opacity: 0;
+  transition: opacity .12s ease-out;
+}
+
+.root :global(.piano-gadget-black) :global(.piano-gadget-noteRender)::after {
+  background: rgba(255, 235, 210, .2);
+}
+
+.root :global(.piano-gadget-noteItem[data-held]) :global(.piano-gadget-noteRender) {
+  translate: 0 6px;
+}
+
+.root :global(.piano-gadget-noteItem[data-held]) :global(.piano-gadget-noteRender)::after {
+  opacity: 1;
+}
+
+/* octave names, cut into the front of the keys */
+.engraving {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  color: rgba(50, 30, 15, .62);
+  font-size: clamp(9px, calc(var(--key-w) * .46), 15px);
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  pointer-events: none;
+}
+
+/* deep red keys need a light engraving */
+.root :global(.piano-gadget-noteItem[data-hot]) .engraving {
+  color: #fff;
+  text-shadow: none;
+}
+
+/* the exact numbers, shown while a key is hovered */
+.tip {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(var(--key-h) + var(--level) * var(--stretch) + var(--lift) + 8px);
+  left: clamp(90px, var(--x), calc(100% - 90px));
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--page);
+  font-size: 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root :global(.piano-gadget-pianoContainer),
+  .gridLine {
+    animation: none;
+    transition: none;
+  }
+
+  .root :global(.piano-gadget-noteItem) :global(.piano-gadget-noteRender),
+  .root :global(.piano-gadget-noteItem) :global(.piano-gadget-noteRender)::after {
+    transition: none;
+  }
+}

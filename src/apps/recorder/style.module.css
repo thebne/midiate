@@ -1,0 +1,61 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.roll {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 24px 40px;
+  border-top: 1px solid var(--rule);
+}
+
+.time {
+  font-size: 3.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* a round button with a red dot that turns into bars, like on any recorder */
+.controls .record {
+  width: 76px;
+  height: 76px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.record::before {
+  content: '';
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--red);
+  transition: transform .2s ease-out, border-radius .2s ease-out;
+}
+
+.record:hover::before {
+  transform: scale(.94);
+}
+
+.record.recording::before {
+  border-radius: 12px;
+  transform: scale(.5);
+}
+
+.status {
+  display: flex;
+  color: var(--ink-soft);
+}
+
+.status.recording {
+  color: var(--red);
+}

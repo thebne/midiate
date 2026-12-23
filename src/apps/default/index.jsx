@@ -1,89 +1,76 @@
 import React from 'react'
 import { connect } from 'react-redux'
-import Container from '@material-ui/core/Container'
-import Typography from '@material-ui/core/Typography'
-import Paper from '@material-ui/core/Paper'
+import clsx from 'clsx'
+import Button from '@material-ui/core/Button'
 import AppDefaultIcon from '@material-ui/icons/MusicVideo'
 import GitHubIcon from '@material-ui/icons/GitHub'
-import { makeStyles } from '@material-ui/core/styles'
 
-import { DEFAULT_APP_ID } from '../../constants'
+import { DEFAULT_APP_ID, IO_APP_ID } from '../../constants'
 import { 
   switchForegroundApp,
+  switchDrawerApp,
 } from '../../redux/actions'
 import { 
   getApps,
 } from '../../redux/selectors'
+import { useMidiInputs } from '../../api/midi'
+import { useMic } from '../../api/mic'
+import Page from '../../ui/page'
+import styles from './style.module.css'
 
-const useStyles = makeStyles((theme) => ({
-  container: {
-    display: 'flex',
-    alignItems: 'stretch',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-  },
-  paper: {
-    width: '15vw',
-    minWidth: '150px',
-    textAlign: 'center',
-    cursor: 'pointer',
-    display: 'flex',
-    flexDirection: 'column', 
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing(3),
-    margin: theme.spacing(1),
-    transition: 'background ease-in .2s',
-    '& > svg': {
-      width: 'auto',
-      height: 'auto',
-    },
-    '&:hover': {
-      backgroundColor: theme.palette.primary.light,
-      color: theme.palette.background.paper,
-      '& > svg': {
-        fill: theme.palette.background.paper,
-      }
-    },
-  },
-  link: {
-    textDecoration: "none",
-  },
-}))
+const KEYS_IN_OCTAVE = 7
+// there's no black key after E and B
+const NO_BLACK_KEY = [2, 6]
 
-function AppButton({switchForegroundApp, config}) {
-  const classes = useStyles()
-
-  if (config.showInMenu === false || config.openInDrawer === true)
-    return null
+// The menu is a piano: every app is a white key
+function DefaultApp({apps, switchForegroundApp, switchDrawerApp}) {
+  const items = Object.values(apps)
+    .filter(app => app.showInMenu !== false && app.openInDrawer !== true)
+    .map(app => ({...app, onClick: () => switchForegroundApp(app.id)}))
+    .concat({
+      id: 'GITHUB',
+      name: 'Source code',
+      description: 'Build your own app',
+      icon: GitHubIcon,
+      href: 'https://github.com/thebne/midiate',
+    })
 
   return (
-    <Paper className={classes.paper}
-      onClick={() => switchForegroundApp(config.id)}>
-      {config.icon ? React.createElement(config.icon) : <AppDefaultIcon />}
-      <Typography variant="button">{config.name}</Typography>
-    </Paper>
+    <Page
+      caption={<DeviceStatus />}
+      actions={<Button onClick={() => switchDrawerApp(IO_APP_ID)}>Devices</Button>}
+    >
+      <nav className={styles.piano}>
+        {items.map((item, i) =>
+          <React.Fragment key={item.id}>
+            <Key {...item} />
+            {i < items.length - 1 && !NO_BLACK_KEY.includes(i % KEYS_IN_OCTAVE) &&
+              <div className={styles.seam}><div className={styles.black} /></div>}
+          </React.Fragment>
+        )}
+      </nav>
+    </Page>
   )
 }
 
-
-function DefaultApp({apps, switchForegroundApp}) {
-  const classes = useStyles()
-
+function Key({name, description, icon: Icon = AppDefaultIcon, href, onClick}) {
+  const Component = href ? 'a' : 'button'
   return (
-    <Container maxWidth={null} className={classes.container}>
-      {Object.values(apps).map(app => (
-        <AppButton config={app} key={app.id}
-          switchForegroundApp={switchForegroundApp} />
-      ))}
-      <a className={classes.link} href='https://github.com/thebne/midiate'>
-        <Paper className={classes.paper}>
-          <GitHubIcon />
-          <Typography variant="button">Fork on GitHub</Typography>
-        </Paper>
-      </a>
-    </Container>
+    <Component className={clsx(styles.white)} href={href} onClick={onClick}>
+      <Icon />
+      <span className={styles.name}>{name}</span>
+      {description && <span className={styles.description}>{description}</span>}
+    </Component>
   )
+}
+
+function DeviceStatus() {
+  const names = useMidiInputs().filter(i => i.active).map(i => i.name)
+  if (useMic().status === 'on')
+    names.unshift('your microphone')
+  return names.length
+    ? `Listening to ${names.join(', ')}`
+    : 'Connect a MIDI keyboard, turn on the microphone, or play with your letter keys'
 }
 
 export const config = {
@@ -95,5 +82,5 @@ export default connect(
   state => ({
     apps: getApps(state),
   }),
-  { switchForegroundApp }
+  { switchForegroundApp, switchDrawerApp }
 )(DefaultApp)

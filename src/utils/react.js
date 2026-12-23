@@ -1,5 +1,5 @@
 // from https://usehooks.com/useLocalStorage/
-import { useState } from 'react'
+import React, { useState } from 'react'
 
 export function useSessionStorage(key, initialValue) {
   // State to store our value
@@ -35,4 +35,16 @@ export function useSessionStorage(key, initialValue) {
   };
 
   return [storedValue, setValue];
+}
+
+// load a component only when it's needed, so it doesn't slow down startup.
+// it's also fetched once the browser is idle, so opening it later is immediate
+export function lazyWithPreload(load) {
+  const preload = () => load().catch(() => {})
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(preload)
+  } else {
+    setTimeout(preload, 2000)
+  }
+  return React.lazy(load)
 }

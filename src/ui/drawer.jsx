@@ -1,131 +1,60 @@
 import React, { useCallback } from 'react'
-import { createSelector } from 'reselect'
 import { useSelector, useDispatch } from 'react-redux'
-import { makeStyles } from '@material-ui/core/styles'
 import Drawer from '@material-ui/core/Drawer'
-import List from '@material-ui/core/List'
-import Divider from '@material-ui/core/Divider'
 import ListItem from '@material-ui/core/ListItem'
-import ListItemIcon from '@material-ui/core/ListItemIcon'
-import ListItemText from '@material-ui/core/ListItemText'
-import MenuIcon from '@material-ui/icons/Menu'
+import TuneIcon from '@material-ui/icons/Tune'
 import IconButton from '@material-ui/core/IconButton'
-import AppDefaultIcon from '@material-ui/icons/MusicVideo'
-import ChevronLeftIcon from '@material-ui/icons/ChevronLeft'
+import CloseIcon from '@material-ui/icons/Close'
 
 import { 
-  getDrawerAppId,
   getApps,
   getDrawerOpen,
 } from '../redux/selectors'
 import { 
-  switchDrawerApp, 
   switchForegroundApp,
   toggleDrawer, 
 } from '../redux/actions'
+import styles from './drawer.module.css'
 
-const useStyles = makeStyles({
-  drawer: {
-    width: '25em',
-    maxWidth: '90vw',
-  },
-  btnContainer: {
-    position: 'relative',
-  },
-  backButton: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    zIndex: 100,
-    pointerEvents: 'none',
-  },
-})
-
-const getDrawerAppConfig = createSelector(
-  [getApps, getDrawerAppId],
-  (apps, id) => apps[id]
-)
-
+// all settings in one place: a section for every app that opens in the drawer
 function SideDrawer({ apps, items }) {
-  const classes = useStyles()
-
   const drawerOpen = useSelector(getDrawerOpen)
-  const drawerAppId = useSelector(getDrawerAppId)
-  const drawerAppConfig = useSelector(getDrawerAppConfig)
   const appConfigs = Object.values(useSelector(getApps))
   const dispatch = useDispatch()
 
-  const toggle = useCallback(open => (event) => {
-    if (event.type === 'keydown' && (event.key === 'Tab' || event.key === 'Shift')) {
-      return
-    }
-
-    dispatch(toggleDrawer(open))
-  }, [dispatch])
+  const open = useCallback(() => dispatch(toggleDrawer(true)), [dispatch])
+  const close = useCallback(() => dispatch(toggleDrawer(false)), [dispatch])
 
   return (
-      <React.Fragment>
-        <IconButton 
-          color="inherit" 
-          onClick={toggle(true)} 
-        >
-          <MenuIcon />
-        </IconButton> 
-        <Drawer anchor='right' open={drawerOpen} onClose={toggle(false)}>
-          <div
-            className={classes.drawer}
-            role="presentation"
-            onKeyDown={toggle(false)}
-          >
-          {drawerAppId != null 
-          && (
-            <div className={classes.btnContainer}>
-              <IconButton className={classes.backButton}>
-                <ChevronLeftIcon />
-              </IconButton>
-            </div>
+    <React.Fragment>
+      <IconButton color="inherit" onClick={open} aria-label="Settings">
+        <TuneIcon />
+      </IconButton> 
+      <Drawer anchor='right' open={!!drawerOpen} onClose={close}>
+        <div className={styles.drawer} role="dialog" aria-label="Settings">
+          <header className={styles.header}>
+            <h2>Settings</h2>
+            <IconButton color="inherit" onClick={close} aria-label="Close settings">
+              <CloseIcon />
+            </IconButton>
+          </header>
+          {items.map(item =>
+            <ListItem key={item.props.config.id} button className={styles.item}
+              onClick={() => {
+                dispatch(switchForegroundApp(item.props.config.id))
+                close()
+              }}>
+              {item}
+            </ListItem>
           )}
-          {drawerAppId != null 
-            ? (
-              <React.Fragment>
-                <AppItem action={() => dispatch(switchDrawerApp(null))} {...drawerAppConfig} />
-                {React.createElement(apps[drawerAppId], {config: drawerAppConfig})}
-              </React.Fragment>
-            )
-            : (
-              <React.Fragment>
-                <List>
-                  {appConfigs.filter(app => app.openInDrawer === true).map(app => 
-                    <AppItem key={app.id} action={() => dispatch(switchDrawerApp(app.id))} {...app} />)}
-                </List>
-                <Divider />
-                <List>
-                  {items.map(item => 
-                    <ListItem key={item.props.config.id} button onClick={() => {
-                      dispatch(switchForegroundApp(item.props.config.id))
-                      dispatch(toggleDrawer(false))
-                    }}>
-                      {item}
-                    </ListItem>
-                  )}
-                </List>
-              </React.Fragment>
+          {appConfigs.filter(app => app.openInDrawer === true).map(app =>
+            <section key={app.id} className={styles.section}>
+              {React.createElement(apps[app.id], {config: app})}
+            </section>
           )}
-          </div>
-        </Drawer>
-      </React.Fragment>
-  )
-}
-
-
-function AppItem({ id, icon, name, description, action }) {
-  return (
-    <ListItem button onClick={action}>
-      <ListItemIcon>
-        {icon ? React.createElement(icon) : <AppDefaultIcon />}
-      </ListItemIcon>
-      <ListItemText primary={name} secondary={description} />
-    </ListItem>
+        </div>
+      </Drawer>
+    </React.Fragment>
   )
 }
 

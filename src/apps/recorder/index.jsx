@@ -1,13 +1,14 @@
 import React, { useCallback, useState, useEffect } from 'react'
+import clsx from 'clsx'
 import Button from '@material-ui/core/Button'
-import Container from '@material-ui/core/Container'
-import Typography from '@material-ui/core/Typography'
-import MicIcon from '@material-ui/icons/Mic'
-import { red, grey } from '@material-ui/core/colors'
+import ButtonBase from '@material-ui/core/ButtonBase'
+import RecordIcon from '@material-ui/icons/FiberManualRecord'
 import { useLastEvent } from '../../api/events'
 import { useToggleStatusBarVisibility,
   useSessionValue } from '../../api/settings'
-import { writeMidi } from 'midi-file'
+import Page from '../../ui/page'
+import Roll from './roll'
+import styles from './style.module.css'
 
 const useEventHistory = () => 
   useSessionValue('eventHistory', [])
@@ -37,9 +38,8 @@ const formatDate = date => dtf.format(date).replace(/(\/|:|, )/g, "-")
 export default function () {
   const [eventHistory, setEventHistory] = useEventHistory()
   const [shouldRecord, setShouldRecord] = useShouldRecord()
-  const [startTime,] = useStartTime()
-
-  const downloadFile = useCallback(() => {
+  const downloadFile = useCallback(async () => {
+    const { writeMidi } = await import('midi-file')
     const output = writeMidi({
       header: {
         // 1 tick = 1ms = 1000 microseconds = 500,000 / 500
@@ -74,41 +74,64 @@ export default function () {
         })
       ]
     })
-    const name = `${formatDate(startTime)}_${formatDate(new Date())}_${eventHistory.length}.mid`
+    // not the time recording started, because it's reset on pause
+    const name = `${formatDate(eventHistory[0].receivedTime)}_${formatDate(new Date())}_${eventHistory.length}.mid`
     saveByteArray(name, new Uint8Array(output))
 
-  }, [eventHistory, startTime])
+  }, [eventHistory])
 
+  const noteCount = eventHistory.filter(e => e.messageType === 'noteon').length
+  const notes = `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`
+
+  return (
+    <Page
+      caption={shouldRecord
+        ? (noteCount ? `Recording, ${notes} so far` : 'Recording, play something')
+        : (noteCount ? `${notes} recorded` : 'Press record, then play')}
+      actions={<>
+        <Button onClick={downloadFile} disabled={!eventHistory.length}>
+          Download MIDI
+        </Button>
+        <Button onClick={() => setEventHistory([])} disabled={!eventHistory.length}>
+          Clear
+        </Button>
+      </>}
+    >
+      <div className={styles.layout}>
+        <Roll events={eventHistory} className={styles.roll} />
+        <div className={styles.controls}>
+          <Time events={eventHistory} isRecording={shouldRecord} />
+          <ButtonBase
+            className={clsx(styles.record, shouldRecord && styles.recording)}
+            aria-label={shouldRecord ? 'Pause' : 'Record'}
+            onClick={() => setShouldRecord(x => !x)}
+          />
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+// time since the first recorded note. it's also the length of the file
+function Time({ events, isRecording }) {
   // refresh every second
   const [,setTick] = useState({})
   useEffect(() => {
+    if (!isRecording)
+      return
     const interval = setInterval(() => setTick({}), 1000)
     return () => clearInterval(interval)
-  }, [setTick])
+  }, [isRecording])
 
+  let seconds = 0
+  if (events.length) {
+    const end = isRecording ? Date.now() : events[events.length - 1].receivedTime
+    seconds = Math.floor((end - events[0].receivedTime) / 1000)
+  }
   return (
-    <Container>
-      <Button onClick={() => setShouldRecord(x => !x)}>
-        {shouldRecord ? 'Pause' : 'Start'}
-      </Button>
-      <Button onClick={() => setEventHistory([])}>
-        Clear
-      </Button>
-      <Button onClick={downloadFile} 
-        size="large" variant="contained" color="primary" 
-        disabled={eventHistory.length === 0}
-      >
-        Download MIDI
-      </Button>
-      <Typography variant="h4">
-        Recorded {eventHistory.length} events
-      </Typography>
-      {startTime && 
-        <Typography variant="h4">
-          for {parseInt((new Date().getTime() - startTime) / 1000)} seconds 
-        </Typography>
-      }
-    </Container>
+    <div className={styles.time} role="timer">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </div>
   )
 }
 
@@ -140,10 +163,7 @@ export function BackgroundTask() {
       || startTime >= lastEvent.receivedTime)
       return
 
-    setEventHistory(eventHistory => {
-      const newHistory = [...eventHistory]
-      return newHistory.concat(lastEvent)
-    })
+    setEventHistory(eventHistory => eventHistory.concat(lastEvent))
   }, [lastEvent, setEventHistory, shouldRecord, startTime])
 
   return null
@@ -152,23 +172,19 @@ export function BackgroundTask() {
 export function StatusBar() {
   const [eventHistory,] = useEventHistory()
   const [shouldRecord,] = useShouldRecord()
-  const [tick, setTick] = useState(true)
-  useEffect(() => {
-    const interval = setInterval(() => setTick(t => !t), 700)
-    return () => clearInterval(interval)
-  }, [setTick])
-
   if (!shouldRecord && !eventHistory.length)
     return null
 
-  return <MicIcon style={{ 
-          color: shouldRecord ? red[400] : grey[400], 
-           visibility: shouldRecord ? (tick ? 'visible' : 'hidden') : 'visible', 
-         }} /> 
+  return (
+    <span className={clsx(styles.status, shouldRecord && styles.recording)}>
+      <RecordIcon />
+    </span>
+  )
 }
 
 export const config = {
   id: "RECORDER",
   name: "Recorder",
-  icon: MicIcon,
+  description: "Save what you play as MIDI",
+  icon: RecordIcon,
 }

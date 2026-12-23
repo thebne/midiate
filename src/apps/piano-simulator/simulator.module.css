@@ -1,0 +1,177 @@
+.root {
+  /* 52 white keys, edge to edge */
+  --key-w: max(calc(100vw / 52), 13px);
+
+}
+
+.pitchClass {
+  width: 5.75rem;
+}
+
+.scale {
+  width: 12.5rem;
+}
+
+.root :global(.MuiInputBase-input) {
+  font-size: 1.25rem;
+}
+
+.scroller {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.stage {
+  position: relative;
+  height: 100%;
+  min-width: calc(var(--key-w) * 52);
+}
+
+/* notes dissolve before they reach the controls */
+.stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 120px;
+  background: linear-gradient(var(--page), transparent);
+  pointer-events: none;
+}
+
+.stage :global(.piano-gadget-root) {
+  --piano-key-w: var(--key-w);
+}
+
+/* a held key takes a hint of its note's color */
+.stage :global(.piano-gadget-white.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #f4d3cd;
+}
+
+.stage :global(.piano-gadget-black.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #6d1a21;
+}
+
+.stage :global(.piano-gadget-white.pressed).off :global(.piano-gadget-noteRender) {
+  background-color: #dcd7cf;
+}
+
+.stage :global(.piano-gadget-black.pressed).off :global(.piano-gadget-noteRender) {
+  background-color: #4a4544;
+}
+
+/* a dot on every key of the scale, and a bigger one on its root */
+.inScale :global(.piano-gadget-noteBody)::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  /* above the octave name */
+  bottom: max(calc(var(--key-w) * 1.1), 26px);
+  left: 50%;
+  width: min(5px, calc(var(--key-w) * .3));
+  height: min(5px, calc(var(--key-w) * .3));
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: rgba(196, 38, 46, .75);
+  pointer-events: none;
+}
+
+.inScale:global(.piano-gadget-black) :global(.piano-gadget-noteBody)::after {
+  bottom: calc(var(--key-w) * .5);
+  background: #f0857f;
+}
+
+.inScale.scaleRoot :global(.piano-gadget-noteBody)::after {
+  width: min(10px, calc(var(--key-w) * .5));
+  height: min(10px, calc(var(--key-w) * .5));
+  background: #c4262e;
+}
+
+.octave {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  color: rgba(50, 30, 15, .62);
+  font-size: clamp(9px, calc(var(--key-w) * .46), 15px);
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* trails: every lane is above its key. white and black lanes never overlap */
+.lane {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: calc(var(--key-w) * .42);
+  margin-left: calc(var(--key-w) * -.21);
+  pointer-events: none;
+}
+
+/* moves up as a whole after the key is released. the duration of all animations
+   is set by the component */
+.track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100em;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  contain: strict;
+}
+
+.trail {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  min-height: .4em;
+  border-radius: 3px;
+  background: var(--red);
+}
+
+.trail.offTrail {
+  background: var(--off);
+}
+
+/* always at full height, and slides up from behind the key. unlike changing the
+   height, it doesn't need layout and paint on every frame */
+.growing .trail {
+  height: 100em;
+  animation: grow var(--duration) linear forwards;
+}
+
+.releasing .track {
+  animation: rise var(--duration) linear forwards;
+}
+
+/* fade a layer in, instead of repainting with a different color */
+.releasing .trail::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  background: var(--cooled);
+  animation: cool 4s ease-out forwards;
+}
+
+@keyframes grow {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes rise {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100em); }
+}
+
+@keyframes cool {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

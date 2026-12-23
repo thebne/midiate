@@ -42,6 +42,11 @@ export const sendKeyboardEvent  = (deltaTime, msg) => ({
   payload: {deltaTime, msg, source: {type: 'keyboard'}},
 })
 
+export const sendMicEvent = (deltaTime, msg) => ({
+  type: HANDLE_MIDI_BUFFER, 
+  payload: {deltaTime, msg, source: {type: 'mic'}},
+})
+
 export const sendCustomEvent = (deltaTime, msg, id) => ({
   type: HANDLE_MIDI_BUFFER, 
   payload: {deltaTime, msg, source: {type: 'app', id}},

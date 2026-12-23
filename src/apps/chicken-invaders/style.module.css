@@ -1,0 +1,158 @@
+.game {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.combo {
+  color: var(--red);
+}
+
+/* the piano that has to be protected */
+.piano {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--piano-h);
+  --piano-key-w: var(--key-w);
+}
+
+.piano :global(.piano-gadget-white.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #f4d3cd;
+}
+
+.piano :global(.piano-gadget-black.pressed) :global(.piano-gadget-noteRender) {
+  background-color: #6d1a21;
+}
+
+.enemy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  margin-left: -60px;
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+  will-change: translate;
+}
+
+.chicken {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 4px;
+  animation: flap 1.6s ease-in-out infinite;
+}
+
+@keyframes flap {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
+}
+
+/* from the played key to the chicken */
+.shot {
+  position: absolute;
+  z-index: 1;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--red);
+  transform-origin: top center;
+  pointer-events: none;
+  animation: fade .2s ease-in forwards;
+}
+
+@keyframes fade {
+  to { opacity: 0; }
+}
+
+.feather {
+  position: absolute;
+  width: 6px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: 0 0 0 .5px rgba(29, 26, 27, .5);
+  pointer-events: none;
+  animation: fly .6s ease-out forwards;
+}
+
+@keyframes fly {
+  to {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) rotate(var(--turn));
+  }
+}
+
+.points {
+  position: absolute;
+  width: 100px;
+  margin-left: -50px;
+  color: var(--red);
+  font-size: 1.5rem;
+  font-weight: 500;
+  text-align: center;
+  pointer-events: none;
+  animation: rise .8s ease-out forwards;
+}
+
+@keyframes rise {
+  to {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+/* before and after a game */
+.screen {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: var(--piano-h);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.screen .chicken {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 20px;
+}
+
+.screen h2 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.screen p {
+  max-width: 34em;
+  margin: 0 0 28px;
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}

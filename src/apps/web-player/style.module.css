@@ -1,0 +1,55 @@
+.scroller {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.instruments {
+  columns: 180px 7;
+  column-gap: 8px;
+  padding: 8px 12px 16px;
+}
+
+.instrument {
+  display: block;
+  width: 100%;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: 400 1.125rem/1.3 var(--font);
+  text-align: left;
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+.instrument:hover {
+  background: var(--hover);
+}
+
+.instrument.current {
+  color: var(--red);
+  font-weight: 500;
+}
+
+.transpose {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  font-size: 1rem;
+}
+
+.transpose :global(.MuiSlider-root) {
+  width: 140px;
+}
+
+.value {
+  min-width: 72px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.playing {
+  color: var(--red);
+}

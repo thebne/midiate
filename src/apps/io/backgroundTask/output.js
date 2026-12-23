@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useToggleStatusBarVisibility } from '../../../api/settings'
 import { useMidiOutputs } from '../../../api/midi'
 import { useLastEvent } from '../../../api/events'
@@ -15,8 +15,8 @@ export default function () {
     toggleStatusBarVisibility(!!activeOutputs.length)
   }, [activeOutputs, toggleStatusBarVisibility])
 
-  // send output to devices
-  useEffect(() => {
+  // send output to devices. layout effect, to not wait for the screen to be painted
+  useLayoutEffect(() => {
     if (!lastEvent || !activeOutputs) {
       return
     }

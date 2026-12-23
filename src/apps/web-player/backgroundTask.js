@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Midi } from "@tonaljs/tonal"
 import Soundfont from 'soundfont-player'
 import { useLastEvent } from '../../api/events'
 import { useToggleStatusBarVisibility } from '../../api/settings'
 import { useInstrumentType, useLoading, useTranspose } from './settings'
+
+// browsers limit the number of contexts, so share one between all instruments
+let audioContext = null
+const getAudioContext = () => {
+  if (!audioContext) {
+    audioContext = new AudioContext()
+  }
+  return audioContext
+}
 
 export default function () {
   const lastEvent = useLastEvent()
@@ -12,7 +21,8 @@ export default function () {
   const [loading, setLoading] = useLoading()
   const [transpose] = useTranspose()
   const [instrument, setInstrument] = useState(null)
-  const [, setPlaying] = useState({})
+  // mapping of note name to its playing sound
+  const playing = useRef({})
 
   const playSound = useCallback(lastEvent => {
     if (loading || !instrument || !type)
@@ -20,14 +30,11 @@ export default function () {
 
     const note = Midi.midiToNoteName(lastEvent.key + transpose * 2)
 
-    setPlaying(playing => ({
-      ...playing,
-      [note]: instrument.start(note, null, {
-        loop: true,
-        gain: lastEvent.velocity / 127
-      }),
-    }))
-  }, [loading, instrument, setPlaying, type, transpose])
+    playing.current[note] = instrument.start(note, null, {
+      loop: true,
+      gain: lastEvent.velocity / 127
+    })
+  }, [loading, instrument, type, transpose])
 
   const stopSound = useCallback(lastEvent => {
     if (loading || !instrument || !type)
@@ -35,19 +42,16 @@ export default function () {
 
     const note = Midi.midiToNoteName(lastEvent.key + transpose * 2)
 
-    setPlaying(playing => {
-      let node = playing[note]
-      if (!node) {
-        // can't find any specific note, stop everything
-        instrument.stop()
-        return {}
-      }
-      node.stop()
-      const newPlaying = {...playing}
-      delete newPlaying[note]
-      return newPlaying
-    })
-  }, [loading, instrument, setPlaying, type, transpose])
+    const node = playing.current[note]
+    if (!node) {
+      // can't find any specific note, stop everything
+      instrument.stop()
+      playing.current = {}
+      return
+    }
+    node.stop()
+    delete playing.current[note]
+  }, [loading, instrument, type, transpose])
 
   // toggle hide/show status bar
   useEffect(() => {
@@ -60,14 +64,17 @@ export default function () {
     if (!type) {
       return
     }
-    Soundfont.instrument(new AudioContext(), type).then(function (instrument) {
+    Soundfont.instrument(getAudioContext(), type).then(function (instrument) {
       setInstrument(instrument)
       setLoading(false)
     })
   }, [type, setInstrument, setLoading])
 
-  useEffect(() => {
-    if (!lastEvent)
+  // layout effect, so sound doesn't wait for the screen to be painted
+  useLayoutEffect(() => {
+    // what the microphone hears is already heard by everyone. playing it again would
+    // also make the microphone hear it again
+    if (!lastEvent || lastEvent.source.type === 'mic')
       return 
 
     if (lastEvent.messageType === 'noteon') {

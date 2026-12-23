@@ -48,8 +48,9 @@ export const isInputActive = (activeMap, inputId) =>
   activeMap[inputId] !== undefined ? activeMap[inputId] : true
 
 export const getMidiInputs = createSelector(
-  [getUiState, getMidiInputsActiveMap],
-  (ui, activeMap) => (ui.midiInputs || []).map(i => ({
+  // not the whole UI state, because it changes on every note
+  [store => store.ui.midiInputs, getMidiInputsActiveMap],
+  (midiInputs, activeMap) => (midiInputs || []).map(i => ({
     ...i,
     active: isInputActive(activeMap, i.id)
   }))

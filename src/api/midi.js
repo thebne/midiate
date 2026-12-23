@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux'
 import { createSelector } from 'reselect'
 
 const getUiState = store => store.ui
-const getSettingsState = store => store.settings
 
 const getMidiOutputs = createSelector(
   [getUiState],
@@ -11,10 +10,11 @@ const getMidiOutputs = createSelector(
 export const useMidiOutputs = () => useSelector(getMidiOutputs)
 
 const getMidiInputs = createSelector(
-  [getUiState, getSettingsState],
-  (ui, settings) => (ui.midiInputs || []).map(i => {
-    i.active = settings.midiInputsActive[i.id] !== undefined 
-      ? settings.midiInputsActive[i.id] : true
+  // not the whole UI state, because it changes on every note
+  [store => store.ui.midiInputs, store => store.settings.midiInputsActive],
+  (midiInputs, midiInputsActive) => (midiInputs || []).map(i => {
+    i.active = midiInputsActive[i.id] !== undefined 
+      ? midiInputsActive[i.id] : true
     return i
   })
 )

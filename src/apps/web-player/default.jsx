@@ -1,62 +1,47 @@
 import React, { useCallback } from 'react'
+import clsx from 'clsx'
+import Button from '@material-ui/core/Button'
 import Slider from '@material-ui/core/Slider'
-import List from '@material-ui/core/List'
-import ListItem from '@material-ui/core/ListItem'
-import ListItemIcon from '@material-ui/core/ListItemIcon'
-import ListItemText from '@material-ui/core/ListItemText'
-import ListSubheader from '@material-ui/core/ListSubheader'
-import PlayCircleFilledIcon from '@material-ui/icons/PlayCircleFilled'
-import TextField from '@material-ui/core/TextField'
-import Autocomplete from '@material-ui/lab/Autocomplete'
-import { makeStyles } from '@material-ui/core/styles'
-import { useInstrumentType, useTranspose } from './settings'
+import Page from '../../ui/page'
+import { useInstrumentType, useLoading, useTranspose } from './settings'
+import { getInstrumentName, formatTranspose } from './utils'
+import styles from './style.module.css'
 
 import allInstrumentTypes from './instruments'
 
-const useStyles = makeStyles((theme) => ({
-  input: {
-    display: 'flex',
-  },
+const instruments = allInstrumentTypes
+  .map(type => ({ type, name: getInstrumentName(type) }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true}))
 
-  autocomplete: {
-    flexGrow: 1,
-  },
-}))
-
-export default function Settings() {
-  const classes = useStyles()
-	return (
-    <React.Fragment>
-      <List>
-        <ListSubheader>Audio Web Player</ListSubheader>
-        <ListItem>
-          <ListItemIcon>
-            <PlayCircleFilledIcon />
-          </ListItemIcon>
-          <ListItemText primary='Instrument type' className={classes.input} />
-            <InstrumentTypeField />
-        </ListItem>
-        <TransposeControl />
-      </List>
-    </React.Fragment>
-	)
-}
-
-function InstrumentTypeField() {
-  const classes = useStyles()
-  const [instrumentType, setInstrumentType] = useInstrumentType()
+export default function WebPlayer() {
+  const [current, setInstrumentType] = useInstrumentType()
+  const [loading] = useLoading()
 
   return (
-    <Autocomplete
-      value={instrumentType}
-      options={allInstrumentTypes}
-      className={classes.autocomplete}
-      renderInput={(params) => <TextField {...params} label="Instrument" variant="outlined" />}
-      onChange={(e, v) => {
-        if (!v || allInstrumentTypes.indexOf(v) !== -1)
-          setInstrumentType(v)
-      }}
-    />
+    <Page
+      caption={!current ? 'Sound is off, choose an instrument'
+        : `${loading ? 'Loading' : 'Playing'} ${getInstrumentName(current).toLowerCase()}`}
+      actions={<>
+        <TransposeControl />
+        <Button onClick={() => setInstrumentType(null)} disabled={!current}>
+          Turn off
+        </Button>
+      </>}
+    >
+      <div className={styles.scroller}>
+        <div className={styles.instruments}>
+          {instruments.map(({ type, name }) =>
+            <button key={type}
+              className={clsx(styles.instrument, type === current && styles.current)}
+              aria-pressed={type === current}
+              onClick={() => setInstrumentType(type)}
+            >
+              {name}
+            </button>
+          )}
+        </div>
+      </div>
+    </Page>
   )
 }
 
@@ -67,22 +52,19 @@ const TransposeControl = React.memo(function () {
     [setTranspose])
 
   return (
-    <React.Fragment>
-      <ListSubheader>Transpose Output</ListSubheader>
-      <ListItem>
-        Slide to transpose the output (in tones):
-      </ListItem>
-      <ListItem>
-        <Slider
-          value={transpose}
-          step={0.5}
-          marks={[{value: 0, label: '0'}]}
-          min={-4}
-          max={4}
-          onChange={onTransposeChange}
-          valueLabelDisplay="auto"
-        />
-      </ListItem>
-    </React.Fragment>
+    <div className={styles.transpose}>
+      <span id="transpose">Transpose</span>
+      <Slider
+        aria-labelledby="transpose"
+        value={transpose}
+        step={0.5}
+        marks={[{value: 0}]}
+        min={-4}
+        max={4}
+        track={false}
+        onChange={onTransposeChange}
+      />
+      <span className={styles.value}>{formatTranspose(transpose)}</span>
+    </div>
   )
 })
