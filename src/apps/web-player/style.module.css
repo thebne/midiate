@@ -23,8 +23,20 @@
   break-inside: avoid;
 }
 
-.instrument:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .instrument:hover {
+    background: var(--hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .instruments {
+    columns: 150px 7;
+  }
+
+  .instrument {
+    padding: 10px 12px;
+  }
 }
 
 .instrument.current {
@@ -40,10 +52,6 @@
   font-size: 1rem;
 }
 
-.transpose :global(.MuiSlider-root) {
-  width: 140px;
-}
-
 .value {
   min-width: 72px;
   color: var(--ink-soft);
@@ -52,4 +60,14 @@
 
 .playing {
   color: var(--red);
+}
+
+:global(.phone) .transpose {
+  gap: 8px;
+  padding: 0 4px;
+}
+
+:global(.phone) .value {
+  min-width: 66px;
+  white-space: nowrap;
 }

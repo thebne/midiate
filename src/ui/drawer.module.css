@@ -1,6 +1,6 @@
 .drawer {
   width: 380px;
-  max-width: 100vw;
+  max-width: calc(var(--vw) * 100);
   padding: 0 0 24px;
 }
 

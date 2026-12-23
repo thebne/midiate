@@ -10,6 +10,15 @@ let audioContext = null
 const getAudioContext = () => {
   if (!audioContext) {
     audioContext = new AudioContext()
+    // play even when a phone is on silent, like other music apps
+    if (navigator.audioSession && navigator.audioSession.type === 'auto')
+      navigator.audioSession.type = 'playback'
+    // browsers don't allow sound before the first touch, and phones stop it when the
+    // screen is locked
+    const resume = () => audioContext.state !== 'running' && audioContext.resume()
+    for (const event of ['pointerdown', 'pointerup', 'touchend', 'keydown']) {
+      window.addEventListener(event, resume)
+    }
   }
   return audioContext
 }

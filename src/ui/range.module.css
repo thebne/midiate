@@ -1,0 +1,37 @@
+.root {
+  display: inline-flex;
+  flex: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.range {
+  width: 100%;
+  pointer-events: none;
+  height: 32px;
+  margin: 0;
+  background: linear-gradient(var(--ink-soft), var(--ink-soft)) center / 100% 2px no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.range::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  -webkit-appearance: none;
+}
+
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+:global(.phone) .range::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+}

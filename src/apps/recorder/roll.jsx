@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTheme } from '@material-ui/core/styles'
 
 // at least this much time and this many keys are always in view
@@ -8,8 +8,9 @@ const PADDING = 24
 
 // The recording as a piano roll: time goes right, pitch goes up. It's a canvas since
 // recordings can have thousands of notes
-export default React.memo(function Roll({ events, className }) {
+export default React.memo(function Roll({ events, playingSince, className }) {
   const canvas = useRef(null)
+  const playhead = useRef(null)
   const { palette } = useTheme()
   const [size, setSize] = useState(null)
 
@@ -57,9 +58,32 @@ export default React.memo(function Roll({ events, className }) {
     }
   }, [events, size, palette])
 
+  // move a line over the notes, without drawing them again. layout effect, to stop
+  // before the line is removed
+  const isPlaying = playingSince !== null
+  useLayoutEffect(() => {
+    if (!isPlaying || !events.length)
+      return
+    const length = Math.max(events[events.length - 1].time, MIN_MS)
+    let frame = null
+    const move = () => {
+      const position = Math.min((performance.now() - playingSince) / length, 1)
+      playhead.current.style.transform = `translateX(${position * 100}%)`
+      frame = requestAnimationFrame(move)
+    }
+    move()
+    return () => cancelAnimationFrame(frame)
+  }, [isPlaying, playingSince, events])
+
   return <div className={className} style={{position: 'relative'}}>
     <canvas ref={canvas} role="img" aria-label="Recorded notes"
       style={{position: 'absolute', width: '100%', height: '100%'}} />
+    {isPlaying &&
+      <div style={{position: 'absolute', top: 0, bottom: 0, left: PADDING, right: PADDING,
+        pointerEvents: 'none'}}>
+        <div ref={playhead} style={{height: '100%',
+          borderLeft: `2px solid ${palette.secondary.main}`}} />
+      </div>}
   </div>
 })
 
@@ -67,10 +91,9 @@ export default React.memo(function Roll({ events, className }) {
 function getNotes(events) {
   const notes = []
   const held = {}
-  const origin = events.length ? events[0].receivedTime : 0
   let duration = 0
-  for (const { messageType, key, receivedTime } of events) {
-    duration = receivedTime - origin
+  for (const { messageType, key, time } of events) {
+    duration = time
     if (messageType !== 'noteon' && messageType !== 'noteoff')
       continue
     if (held[key]) {

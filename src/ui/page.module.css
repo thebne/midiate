@@ -45,7 +45,31 @@
   min-height: 0;
 }
 
-@media (max-width: 600px) {
+:global(.phone) .header {
+  flex: 1;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+:global(.phone) .caption {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(.phone) .actions {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+@media (max-width: 600px) and (pointer: fine) {
   .header {
     padding: 4px 16px;
   }

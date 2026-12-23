@@ -1,7 +1,7 @@
 .root {
   /* 52 white keys, edge to edge */
-  --key-w: max(calc(100vw / 52), 13px);
-  --key-h: calc(var(--key-w) * 6.2);
+  --key-w: calc(calc(var(--vw) * 100) / 52);
+  --key-h: max(calc(var(--key-w) * 6.2), 72px);
   --headroom: 48px;
 
   height: 100%;
@@ -102,7 +102,7 @@
    don't need it: they're cut by the edge of the screen */
 .root :global(.piano-gadget-black) :global(.piano-gadget-noteBody),
 .heat :global(.piano-gadget-noteBody) {
-  clip-path: inset(-200vh -20px 0 -20px);
+  clip-path: inset(-2000px -20px 0 -20px);
 }
 
 .root :global(.piano-gadget-black) :global(.piano-gadget-noteBody) {
@@ -237,6 +237,17 @@
   font-size: 1rem;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* a phone on its side */
+:global(.phone) .root {
+  --key-h: max(calc(var(--key-w) * 6.2), 56px);
+  --headroom: 28px;
+}
+
+/* no room for a number on every line */
+:global(.phone) .gridLine:nth-child(even) {
+  color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

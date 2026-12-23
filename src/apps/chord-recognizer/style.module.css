@@ -107,3 +107,21 @@
   flex: none;
   width: 96px;
 }
+
+:global(.phone) .stage {
+  bottom: 32px;
+}
+
+:global(.phone) .name {
+  font-size: min(62cqh, calc(150cqw / var(--length)));
+}
+
+:global(.phone) .others {
+  margin-top: .2em;
+}
+
+:global(.phone) .history {
+  height: 36px;
+  font-size: 1.125rem;
+  gap: 20px;
+}

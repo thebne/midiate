@@ -15,6 +15,7 @@ import {
 import { 
   switchForegroundApp, 
 } from '../redux/actions'
+import { isPhone } from '../utils/device'
 import Drawer from './drawer'
 import MicButton from './micButton'
 import styles from './statusBar.module.css'
@@ -29,6 +30,8 @@ function StatusBar({foregroundAppConfig, foregroundAppId,
           foregroundAppConfig={foregroundAppConfig}
           switchForegroundApp={switchForegroundApp}
         />
+        {/* on phones, the header of the page is here. see page.jsx */}
+        {isPhone && <div id="page-header" className={styles.pageHeader} />}
         <div className={styles.items}>
           {statusBarItems.map(item =>
             <StatusBarItem key={item.props.config.id}>
@@ -57,7 +60,8 @@ const StatusBarItem = connect((state, props) => ({
     return null
 
   return (
-    <ButtonBase onClick={onClick} className={styles.item} title={config.name}>
+    <ButtonBase onClick={onClick} className={styles.item} title={config.name}
+      data-app={config.id}>
       {children}
     </ButtonBase>
   )
@@ -83,7 +87,7 @@ const AppTitle = React.memo(
       <ButtonBase onClick={switchToDefaultApp} className={styles.back}
         aria-label={`Back from ${foregroundAppConfig.name}`}>
         <ArrowBackIcon />
-        {foregroundAppConfig.name}
+        {!isPhone && foregroundAppConfig.name}
       </ButtonBase>
     </h1>
   )

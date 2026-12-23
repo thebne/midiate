@@ -29,9 +29,11 @@
   font: inherit;
 }
 
-.title .back:hover,
-.items .item:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .title .back:hover,
+  .items .item:hover {
+    background: var(--hover);
+  }
 }
 
 .items {
@@ -50,12 +52,58 @@
   white-space: nowrap;
 }
 
-@media (max-width: 600px) {
+/* phones: everything is in one line */
+.pageHeader {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+:global(.phone) .toolbar {
+  padding: 0 4px 0 12px;
+}
+
+:global(.phone) .title {
+  flex: none;
+  font-size: 1.25rem;
+}
+
+:global(.phone) .title .back {
+  padding: 10px;
+}
+
+:global(.phone) .logo {
+  width: 28px;
+  height: 28px;
+}
+
+:global(.phone) .items .item {
+  min-width: 36px;
+  padding: 0 6px;
+  font-size: 1.0625rem;
+}
+
+/* only what's important fits: recording */
+:global(.phone) .items .item:not([data-app=RECORDER]) {
+  display: none;
+}
+
+@media (max-width: 600px) and (pointer: fine) {
   .toolbar {
     padding: 0 4px 0 16px;
   }
 
-  .items {
+  .title {
+    font-size: 1.25rem;
+  }
+
+  /* there's only room for what's important: recording */
+  .items .item:not([data-app=RECORDER]) {
     display: none;
+  }
+
+  .items .item {
+    min-width: 40px;
   }
 }

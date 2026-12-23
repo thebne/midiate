@@ -1,7 +1,20 @@
 .root {
   /* 52 white keys, edge to edge */
-  --key-w: max(calc(100vw / 52), 13px);
+  --key-w: max(calc(calc(var(--vw) * 100) / 52), 13px);
+  /* leaves room for the notes on short screens */
+  --key-h: min(calc(var(--key-w) * 6.2), calc(var(--vh) * 40));
+}
 
+/* wide enough for fingers */
+@media (pointer: coarse) {
+  .root {
+    --key-w: max(calc(calc(var(--vw) * 100) / 52), 46px);
+  }
+
+  .root.allKeys {
+    --key-w: calc(calc(var(--vw) * 100) / 52);
+    --key-h: max(calc(var(--key-w) * 6.2), 72px);
+  }
 }
 
 .pitchClass {
@@ -35,13 +48,14 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 120px;
+  height: min(120px, 20%);
   background: linear-gradient(var(--page), transparent);
   pointer-events: none;
 }
 
 .stage :global(.piano-gadget-root) {
   --piano-key-w: var(--key-w);
+  --piano-key-h: var(--key-h);
 }
 
 /* a held key takes a hint of its note's color */
@@ -67,7 +81,7 @@
   position: absolute;
   z-index: 2;
   /* above the octave name */
-  bottom: max(calc(var(--key-w) * 1.1), 26px);
+  bottom: clamp(26px, calc(var(--key-w) * 1.1), 36px);
   left: 50%;
   width: min(5px, calc(var(--key-w) * .3));
   height: min(5px, calc(var(--key-w) * .3));
@@ -78,7 +92,7 @@
 }
 
 .inScale:global(.piano-gadget-black) :global(.piano-gadget-noteBody)::after {
-  bottom: calc(var(--key-w) * .5);
+  bottom: min(calc(var(--key-w) * .5), 16px);
   background: #f0857f;
 }
 
@@ -106,8 +120,8 @@
   position: absolute;
   bottom: 100%;
   left: 50%;
-  width: calc(var(--key-w) * .42);
-  margin-left: calc(var(--key-w) * -.21);
+  width: min(calc(var(--key-w) * .42), 20px);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
