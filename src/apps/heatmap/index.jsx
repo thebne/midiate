@@ -1,14 +1,13 @@
 import React, { useEffect, useLayoutEffect, useCallback, useRef, useState } from 'react'
 import Button from '@material-ui/core/Button'
-import { useTheme } from '@material-ui/core/styles'
 import ToggleButton from '@material-ui/lab/ToggleButton'
 import ToggleButtonGroup from '@material-ui/lab/ToggleButtonGroup'
 import { Midi, Note } from "@tonaljs/tonal"
-import clsx from 'clsx'
 import { useLastEvent } from '../../api/events'
 import { useNotes } from '../../api/notes'
 import { useSetting, useSessionValue } from '../../api/settings'
 import Piano from '../../gadgets/piano'
+import Page from '../../ui/page'
 import { IVORY, EBONY, getHotIvory, getHotEbony } from './colors'
 import styles from './style.module.css'
 
@@ -79,7 +78,6 @@ export function BackgroundTask() {
 
 export default function Heatmap() {
   const [showHeat, setShowHeat] = useToggle()
-  const isDark = useTheme().palette.type === 'dark'
 
   const onViewChange = useCallback((e, view) => {
     // null means the selected button was clicked again
@@ -88,36 +86,35 @@ export default function Heatmap() {
   }, [setShowHeat])
 
   return (
-    <div className={clsx(
-      styles.root,
-      isDark && styles.dark,
-      showHeat && styles.heat,
-    )}>
-      <header className={styles.header}>
-        <Caption />
-        <ToggleButtonGroup exclusive size="small" aria-label="View"
+    <Page
+      className={showHeat ? styles.heat : undefined}
+      caption={<Caption />}
+      actions={<>
+        <ToggleButtonGroup exclusive aria-label="View"
           value={showHeat ? 'heat' : 'histogram'} onChange={onViewChange}>
-          <ToggleButton value="histogram" className={styles.toggle}>Histogram</ToggleButton>
-          <ToggleButton value="heat" className={styles.toggle}>Heat map</ToggleButton>
+          <ToggleButton value="histogram">Histogram</ToggleButton>
+          <ToggleButton value="heat">Heat map</ToggleButton>
         </ToggleButtonGroup>
         <ClearButton />
-      </header>
-      <Keyboard showHeat={showHeat} />
-    </div>
+      </>}
+    >
+      <div className={styles.root}>
+        <Keyboard showHeat={showHeat} />
+      </div>
+    </Page>
   )
 }
 
 function Caption() {
   const [pressed] = usePressed()
-  return <p className={styles.caption}>{getCaption(summarize(pressed))}</p>
+  return getCaption(summarize(pressed))
 }
 
 function ClearButton() {
   const [pressed, setPressed] = usePressed()
   const clear = useCallback(() => setPressed({}), [setPressed])
   return (
-    <Button onClick={clear} disabled={!Object.keys(pressed).length}
-      className={styles.toggle}>
+    <Button onClick={clear} disabled={!Object.keys(pressed).length}>
       Clear
     </Button>
   )

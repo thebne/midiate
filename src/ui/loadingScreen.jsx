@@ -1,101 +1,52 @@
 import React, { useCallback } from 'react'
 import { connect } from 'react-redux'
+import Button from '@material-ui/core/Button'
 import Modal from '@material-ui/core/Modal'
 import Fade from '@material-ui/core/Fade'
-import Backdrop from '@material-ui/core/Backdrop'
-import Typography from '@material-ui/core/Typography'
-import Container from '@material-ui/core/Container'
-import Fab from '@material-ui/core/Fab'
-import SettingsIcon from '@material-ui/icons/Settings'
-import { makeStyles } from '@material-ui/core/styles'
 import { 
   getIsAnyMidiInputActive,
 } from '../redux/selectors'
-import { switchForegroundApp } from '../redux/actions'
+import { switchForegroundApp, switchDrawerApp } from '../redux/actions'
 import Logo from '../logo.svg?react'
 import { useSessionStorage } from '../utils/react'
 import { IO_APP_ID, DEFAULT_APP_ID } from '../constants'
+import styles from './loadingScreen.module.css'
 
-const useStyles = makeStyles((theme) => ({
-  modal: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    color: '#fff',
-  },
-  backdrop: {
-    backgroundColor: theme.palette.primary.dark,
-  },
-  container: {
-    outline: 'none',
-    padding: theme.spacing(2, 4, 3),
-    textAlign: 'center',
-  },
-  logo: {
-    width: '35vw',
-    maxWidth: '512px',
-  },
-
-  advancedFab: {
-    position: 'absolute',
-    bottom: '3vw',
-    right: '3vw',
-  },
-  ignoreFab :{
-    position: 'absolute',
-    bottom: '3vw',
-    left: '3vw',
-    opacity:'70%'
-  },
-
-  extendedIcon: {
-    marginRight: theme.spacing(1),
-  },
-}))
-
-function LoadingScreen({isAnyMidiInputActive, switchForegroundApp}) {
+// welcomes whoever has no MIDI device connected
+function LoadingScreen({isAnyMidiInputActive, switchForegroundApp, switchDrawerApp}) {
   const [skip, setSkip] = useSessionStorage('skipScreen', false)
-  const classes = useStyles()
-  const skipScreen = useCallback(() => setSkip(true), [setSkip])
+  const skipScreen = () => setSkip(true)
   const skipToSettings = useCallback(() => {
-    switchForegroundApp(IO_APP_ID)
-    skipScreen()
-  }, [switchForegroundApp, skipScreen])
+    switchDrawerApp(IO_APP_ID)
+    setSkip(true)
+  }, [switchDrawerApp, setSkip])
   const skipToDefault = useCallback(() => {
     switchForegroundApp(DEFAULT_APP_ID)
-    skipScreen()
-  }, [switchForegroundApp, skipScreen])
+    setSkip(true)
+  }, [switchForegroundApp, setSkip])
 
   const showScreen = !isAnyMidiInputActive && !skip
   return (
-      <Modal
-        className={classes.modal}
-        open={showScreen}
-        onClose={skipScreen}
-        closeAfterTransition
-        BackdropComponent={Backdrop}
-        BackdropProps={{
-          timeout: 500,
-          className: classes.backdrop,
-        }}
-      >
-				<Fade in={showScreen}>
-          <Container className={classes.container}>
-          <Fab variant="extended" className={classes.ignoreFab} 
-              onClick={skipToDefault}>
-              Ignore
-            </Fab>
-            <Fab variant="extended" className={classes.advancedFab} 
-              onClick={skipToSettings}>
-              <SettingsIcon className={classes.extendedIcon} />
-              Configure
-            </Fab>
-            <Logo className={classes.logo} />
-            <Typography variant="h2">Connect a MIDI device to get started!</Typography>
-            </Container>
-          </Fade>
-  </Modal>
+    <Modal open={showScreen} onClose={skipScreen} closeAfterTransition hideBackdrop>
+      <Fade in={showScreen}>
+        <div className={styles.screen}>
+          <Logo className={styles.logo} />
+          <h1>Connect a MIDI keyboard</h1>
+          <p>
+            It’s recognized as soon as you plug it in.
+            No keyboard around? The letters on your computer’s keyboard play notes too.
+          </p>
+          <div className={styles.actions}>
+            <Button variant="contained" color="primary" onClick={skipToDefault}>
+              Start without one
+            </Button>
+            <Button onClick={skipToSettings}>
+              Choose a device
+            </Button>
+          </div>
+        </div>
+      </Fade>
+    </Modal>
   )
 }
 
@@ -103,5 +54,5 @@ export default connect(
   (state, ownProps) => ({
     isAnyMidiInputActive: getIsAnyMidiInputActive(state),
   }),
-  {switchForegroundApp},
+  {switchForegroundApp, switchDrawerApp},
 )(LoadingScreen)

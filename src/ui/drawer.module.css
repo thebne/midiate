@@ -1,0 +1,32 @@
+.drawer {
+  width: 380px;
+  max-width: 100vw;
+  padding: 0 0 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 12px 0 24px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+/* apps that are active in the background, like the web player */
+.drawer .item {
+  padding: 8px 24px;
+}
+
+.drawer .item:empty {
+  display: none;
+}
+
+.section {
+  padding: 8px 0;
+}

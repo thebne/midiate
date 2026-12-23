@@ -1,16 +1,13 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react'
+import React, { useCallback, useMemo, useEffect } from 'react'
 import { useSelector, useDispatch, shallowEqual } from 'react-redux'
 import clsx from 'clsx'
-import Snackbar from '@material-ui/core/Snackbar'
-import Button from '@material-ui/core/Button'
 import { CssBaseline } from '@material-ui/core'
 import { ThemeProvider } from '@material-ui/core/styles';
 import { makeStyles } from '@material-ui/core/styles'
 
-import { addApp, switchDrawerApp } from '../redux/actions'
+import { addApp } from '../redux/actions'
 import {
   getForegroundAppId,
-  getDrawerAppId,
   getIsAnyMidiInputActive,
   getApp,
   getThemeId,
@@ -20,7 +17,6 @@ import { wrapContext } from '../api/context'
 import StatusBar from './statusBar'
 import LoadingScreen from './loadingScreen'
 import themes from './themes'
-import { IO_APP_ID } from '../constants'
 import appsFromConfig from '../config/apps'
 
 const useStyles = makeStyles(theme => ({
@@ -41,16 +37,12 @@ const useStyles = makeStyles(theme => ({
   container: {
     flexGrow: 1,
     position: 'relative',
-    '@global > .MuiContainer-root': {
-      padding: theme.spacing(4),
-    }
   },
 }))
 
 function Client() {
   const dispatch = useDispatch()
   const foregroundAppId = useSelector(getForegroundAppId)
-  const drawerAppId = useSelector(getDrawerAppId)
   const isAnyMidiInputActive = useSelector(getIsAnyMidiInputActive)
   const themeId = useSelector(getThemeId)
   const theme = themes[themeId].theme
@@ -139,9 +131,7 @@ function Client() {
     <Content
       theme={theme}
       foregroundAppId={foregroundAppId}
-      drawerAppId={drawerAppId}
       isAnyMidiInputActive={isAnyMidiInputActive}
-      switchDrawerApp={(id) => dispatch(switchDrawerApp(id))}
       statusBarItems={statusBarItems}
       drawerItems={drawerItems}
       apps={apps}
@@ -169,16 +159,7 @@ function Content(props) {
 
 function AppLayout(props) {
 	const classes = useStyles()
-  const [hideWarning, setHideWarning] = useState(false)
-  const {isAnyMidiInputActive, drawerAppId,
-    switchDrawerApp, children} = props
-
-  const switchToDefaultApp = useCallback(() =>
-    switchDrawerApp(IO_APP_ID)
-  , [switchDrawerApp])
-  const dismissWarning = useCallback(() =>
-    setHideWarning(true)
-  , [])
+  const {isAnyMidiInputActive, children} = props
 
 	return (
     <div className={clsx(
@@ -192,24 +173,6 @@ function AppLayout(props) {
           {children}
         </div>
       </main>
-        <Snackbar
-          open={!isAnyMidiInputActive 
-            && drawerAppId !== IO_APP_ID
-            && !hideWarning}
-          message="No active MIDI inputs"
-          action={
-            <React.Fragment>
-              <Button color="inherit" 
-                onClick={switchToDefaultApp}>
-                Choose
-              </Button>
-              <Button color="inherit" 
-                onClick={dismissWarning}>
-                Dismiss 
-              </Button>
-            </React.Fragment>
-        }
-      />
     </div>
   )
 }

@@ -3,7 +3,8 @@ import PlayCircleFilledIcon from '@material-ui/icons/PlayCircleFilled'
 
 export const config = {
   id: "WEB_PLAYER",
-  name: "Web Player",
+  name: "Web player",
+  description: "Hear yourself as any instrument",
   icon: PlayCircleFilledIcon,
 }
 

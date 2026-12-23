@@ -1,18 +1,17 @@
+.placeholder {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
 .note {
-  transition: opacity .3s;
-}
-
-.noteName {
-  font-size: 1em;
-}
-
-.noteScale {
-  font-size: .5em;
+  color: var(--ink-soft);
 }
 
 .note.noteon {
-  opacity: 1;
+  color: var(--red);
 }
-.note.noteoff {
-  opacity: .6;
+
+.octave {
+  margin-left: 1px;
+  font-size: .65em;
 }

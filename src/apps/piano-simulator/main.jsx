@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react'
+import React, { useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { useTheme } from '@material-ui/core/styles'
 import TextField from '@material-ui/core/TextField'
 import Button from '@material-ui/core/Button'
@@ -7,15 +7,15 @@ import clsx from 'clsx'
 import { Note, Scale, Midi } from '@tonaljs/tonal'
 import Piano from '../../gadgets/piano'
 import { useNotes } from '../../api/notes'
-import { useSendEvent } from '../../api/events'
+import useSendNotes from '../../gadgets/piano/useSendNotes'
+import Page from '../../ui/page'
 import { useScale } from './settings'
 import styles from './simulator.module.css'
 
 const ANIMATION_DURATION_S = 15
 
 export default function PianoSimulator () {
-  const isDark = useTheme().palette.type === 'dark'
-  const sendEvent = useSendEvent()
+  const sendNotes = useSendNotes()
   const notes = useNotes()
   const [scale,] = useScale()
 
@@ -43,22 +43,13 @@ export default function PianoSimulator () {
     return { pressedClasses, pressedProps }
   }, [notes, scaleClasses])
 
-  // send events when piano is pressed
-  const onPress = useCallback((n) => 
-    sendEvent(new Uint8Array([144, Midi.toMidi(n), 64]))
-    , [sendEvent])
-  const onRelease = useCallback((n) => 
-    sendEvent(new Uint8Array([144, Midi.toMidi(n), 0]))
-    , [sendEvent])
-
   // Memoize merged classNames to avoid creating new object on every render
   const mergedClassNames = useMemo(() =>
     ({...pressedClasses, ...scaleClasses})
   , [pressedClasses, scaleClasses])
 
   return (
-    <div className={clsx(styles.root, isDark && styles.dark)}>
-      <ScaleSelect />
+    <Page className={styles.root} caption={<ScaleSelect />} actions={<ScaleActions />}>
       <div className={styles.scroller}>
         <div className={styles.stage}>
           <Piano
@@ -66,12 +57,11 @@ export default function PianoSimulator () {
             NoteEffectProps={pressedProps}
             classNames={mergedClassNames}
             startNote="A0" endNote="C8"
-            onPress={onPress}
-            onRelease={onRelease}
+            {...sendNotes}
           />
         </div>
       </div>
-    </div>
+    </Page>
   )
 }
 
@@ -82,7 +72,8 @@ const toPitchClass = note =>
 // rendered inside every key: its trails, and octave names on the front of every C
 const NoteEffect = React.memo(({note, pressed, isOff}) => (
   <React.Fragment>
-    <Trails pressed={pressed} isOff={isOff} />
+    {/* trails are nothing but movement */}
+    {!useTheme().easyMode && <Trails pressed={pressed} isOff={isOff} />}
     {/^C\d/.test(note) && <div className={styles.octave}>{note}</div>}
   </React.Fragment>
 ))
@@ -167,16 +158,8 @@ const allNotes = Scale.get('a chromatic').notes
 
 const ScaleSelect = React.memo(function () {
   const [scale, setScale] = useScale()
-  const [random, setRandom] = useState(null)
-  const generateRandom = () => 
-    setRandom({
-      pitchClass: allNotes[Math.floor(Math.random() * allNotes.length)],
-      name: allScales[Math.floor(Math.random() * allScales.length)], 
-    })
-  useLayoutEffect(() => generateRandom(), [])
-
   return (
-    <header className={styles.header}>
+    <>
       <Autocomplete
         value={scale.pitchClass || null}
         options={allNotes}
@@ -197,18 +180,30 @@ const ScaleSelect = React.memo(function () {
             setScale(scale => ({...scale, name: v}))
         }}
       />
-      {random && 
-        <Button className={styles.button} onClick={() => {
-          setScale(random)
-          generateRandom()
-        }}>
-          Try {random.pitchClass} {random.name}
-        </Button>
-      }
-      <Button className={styles.button} onClick={() => setScale({})}
-        disabled={!scale.pitchClass && !scale.name}>
+    </>
+  )
+})
+
+const getRandomScale = () => ({
+  pitchClass: allNotes[Math.floor(Math.random() * allNotes.length)],
+  name: allScales[Math.floor(Math.random() * allScales.length)],
+})
+
+const ScaleActions = React.memo(function () {
+  const [scale, setScale] = useScale()
+  const [random, setRandom] = useState(getRandomScale)
+
+  return (
+    <>
+      <Button onClick={() => {
+        setScale(random)
+        setRandom(getRandomScale())
+      }}>
+        Try {random.pitchClass} {random.name}
+      </Button>
+      <Button onClick={() => setScale({})} disabled={!scale.pitchClass && !scale.name}>
         Clear
       </Button>
-    </header>
+    </>
   )
 })

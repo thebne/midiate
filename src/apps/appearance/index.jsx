@@ -1,41 +1,32 @@
 import React from 'react'
 import { connect } from 'react-redux'
-import Radio from '@material-ui/core/Radio'
-import List from '@material-ui/core/List'
-import ListItem from '@material-ui/core/ListItem'
-import ListItemIcon from '@material-ui/core/ListItemIcon'
-import ListItemText from '@material-ui/core/ListItemText'
-import ListSubheader from '@material-ui/core/ListSubheader'
+import Switch from '@material-ui/core/Switch'
 import BrushIcon from '@material-ui/icons/Brush'
-import themes from '../../ui/themes'
+import { useTheme } from '@material-ui/core/styles'
+import { SettingGroup, SettingRow } from '../../ui/settingRow'
+import { getThemeId } from '../../ui/themes'
 import { 
   setThemeId, 
 } from '../../redux/actions'
-import { 
-  getThemeId,
-} from '../../redux/selectors'
-
 
 export default connect(
-  state => ({
-    themeId: getThemeId(state),
-  }),
+  null,
   { setThemeId }
-)(({themeId, setThemeId}) => {
+)(({setThemeId}) => {
+  const { palette, easyMode } = useTheme()
+  const isDark = palette.type === 'dark'
+
   return (
-    <List subheader={<ListSubheader>Theme</ListSubheader>}>
-      {themes.map(({name, description}, id) => (
-        <ListItem button onClick={() => setThemeId(id)} key={id}>
-          <ListItemIcon>
-            <Radio
-              edge="start"
-              checked={id === themeId}
-              />
-          </ListItemIcon>
-          <ListItemText primary={name} secondary={description} />
-        </ListItem>
-      ))}
-    </List>
+    <SettingGroup title="Appearance">
+      <SettingRow name="Dark theme">
+        <Switch edge="end" checked={isDark}
+          onChange={e => setThemeId(getThemeId(e.target.checked, easyMode))} />
+      </SettingRow>
+      <SettingRow name="Reduce animations" description="For slower computers">
+        <Switch edge="end" checked={easyMode}
+          onChange={e => setThemeId(getThemeId(isDark, e.target.checked))} />
+      </SettingRow>
+    </SettingGroup>
   )
 })
 
@@ -46,4 +37,3 @@ export const config = {
   icon: BrushIcon,
   openInDrawer: true,
 }
-

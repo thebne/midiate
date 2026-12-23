@@ -5,6 +5,6 @@ export default lazyWithPreload(() => import('./main'))
 export const config = {
   id: 'chicken-invaders',
   name: 'C-hicken Invaders',
-  description: 'Shoot chickens by playing the correct notes!',
+  description: 'Shoot chickens with the right notes',
   showInMenu: true,
 }

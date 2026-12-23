@@ -1,31 +1,38 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { makeStyles } from '@material-ui/core/styles'
 import Button from '@material-ui/core/Button'
-import ButtonGroup from '@material-ui/core/ButtonGroup'
-import { Note, Chord } from '@tonaljs/tonal'
+import ToggleButton from '@material-ui/lab/ToggleButton'
+import ToggleButtonGroup from '@material-ui/lab/ToggleButtonGroup'
+import { Note, Midi } from '@tonaljs/tonal'
 import { useNotes } from '../../api/notes'
 import { detect } from '../../api/chords'
+import Piano from '../../gadgets/piano'
+import useSendNotes from '../../gadgets/piano/useSendNotes'
+import Page from '../../ui/page'
+import Chicken from './chicken'
+import styles from './style.module.css'
 
 const ENEMY_SPEED = 0.6
 const LASER_DURATION = 200
-const PARTICLE_COUNT = 12
+const FEATHER_COUNT = 9
+// chicken and its label
+const ENEMY_HEIGHT = 100
 const COMBO_TIMEOUT = 1500
 
 // Game modes
 const MODES = {
   notes: {
     name: 'Notes',
-    description: 'Single notes',
+    description: 'Play the note under each chicken before it lands on your piano.',
     spawnInterval: 2200,
   },
   triads: {
     name: 'Triads',
-    description: '3-note chords',
+    description: 'Play the chord under each chicken before it lands on your piano. Three notes each.',
     spawnInterval: 3500,
   },
   complex: {
-    name: 'Complex',
-    description: '7th chords & more',
+    name: 'Sevenths',
+    description: 'Play the chord under each chicken before it lands on your piano. Sevenths and beyond.',
     spawnInterval: 4500,
   },
 }
@@ -33,607 +40,6 @@ const MODES = {
 // Chord definitions for each mode
 const TRIAD_CHORDS = ['C', 'Cm', 'D', 'Dm', 'E', 'Em', 'F', 'Fm', 'G', 'Gm', 'A', 'Am', 'B', 'Bm']
 const COMPLEX_CHORDS = ['Cmaj7', 'Cm7', 'C7', 'Dm7', 'D7', 'Em7', 'E7', 'Fmaj7', 'Fm7', 'G7', 'Am7', 'A7', 'Bm7b5']
-
-const useStyles = makeStyles(theme => ({
-  '@global': {
-    '@keyframes float': {
-      '0%, 100%': { transform: 'translateY(0) rotate(-3deg)' },
-      '50%': { transform: 'translateY(-8px) rotate(3deg)' },
-    },
-    '@keyframes pulse': {
-      '0%, 100%': { transform: 'scale(1)', opacity: 1 },
-      '50%': { transform: 'scale(1.1)', opacity: 0.8 },
-    },
-    '@keyframes shimmer': {
-      '0%': { backgroundPosition: '-200% center' },
-      '100%': { backgroundPosition: '200% center' },
-    },
-    '@keyframes particleExplode': {
-      '0%': { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-      '100%': { transform: 'translate(var(--tx), var(--ty)) scale(0)', opacity: 0 },
-    },
-    '@keyframes laserFire': {
-      '0%': { opacity: 0, transform: 'scaleY(0)' },
-      '20%': { opacity: 1, transform: 'scaleY(1)' },
-      '100%': { opacity: 0 },
-    },
-    '@keyframes screenShake': {
-      '0%, 100%': { transform: 'translate(0, 0)' },
-      '25%': { transform: 'translate(-5px, 5px)' },
-      '50%': { transform: 'translate(5px, -5px)' },
-      '75%': { transform: 'translate(-5px, -5px)' },
-    },
-    '@keyframes starTwinkle': {
-      '0%, 100%': { opacity: 0.3, transform: 'scale(1)' },
-      '50%': { opacity: 1, transform: 'scale(1.2)' },
-    },
-    '@keyframes nebulaPulse': {
-      '0%, 100%': { opacity: 0.3 },
-      '50%': { opacity: 0.5 },
-    },
-    '@keyframes comboPopIn': {
-      '0%': { transform: 'scale(0) rotate(-10deg)', opacity: 0 },
-      '50%': { transform: 'scale(1.2) rotate(5deg)' },
-      '100%': { transform: 'scale(1) rotate(0deg)', opacity: 1 },
-    },
-    '@keyframes floatUp': {
-      '0%': { transform: 'translateY(0)', opacity: 1 },
-      '100%': { transform: 'translateY(-50px)', opacity: 0 },
-    },
-    '@keyframes warpIn': {
-      '0%': { transform: 'scale(0) rotate(180deg)', opacity: 0 },
-      '100%': { transform: 'scale(1) rotate(0deg)', opacity: 1 },
-    },
-    '@keyframes engineFlicker': {
-      '0%, 100%': { opacity: 0.8, scale: '1 1' },
-      '50%': { opacity: 1, scale: '1 1.4' },
-    },
-  },
-
-  root: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    background: 'linear-gradient(180deg, #0d0d1a 0%, #1a1a2e 30%, #16213e 70%, #0f3460 100%)',
-    overflow: 'hidden',
-    fontFamily: '"Orbitron", "Roboto", sans-serif',
-  },
-
-  shaking: {
-    animation: 'screenShake 0.15s ease-in-out',
-  },
-
-  // Nebula background
-  nebula: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    pointerEvents: 'none',
-    background: `
-      radial-gradient(ellipse at 20% 20%, rgba(88, 28, 135, 0.15) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 80%, rgba(15, 52, 96, 0.2) 0%, transparent 50%),
-      radial-gradient(ellipse at 50% 50%, rgba(239, 68, 68, 0.05) 0%, transparent 70%)
-    `,
-    animation: 'nebulaPulse 8s ease-in-out infinite',
-  },
-
-  // Stars
-  starsContainer: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    pointerEvents: 'none',
-  },
-  star: {
-    position: 'absolute',
-    background: '#fff',
-    borderRadius: '50%',
-  },
-  starTwinkle: {
-    animation: 'starTwinkle 3s ease-in-out infinite',
-  },
-
-  // Shooting stars
-  shootingStar: {
-    position: 'absolute',
-    width: '100px',
-    height: '2px',
-    background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 100%)',
-    opacity: 0,
-    animation: 'shootingStarAnim 3s ease-in-out infinite',
-  },
-
-  // Grid lines (subtle)
-  gridOverlay: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    pointerEvents: 'none',
-    backgroundImage: `
-      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px)
-    `,
-    backgroundSize: '50px 50px',
-  },
-
-  // HUD
-  hud: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    padding: '20px 30px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    zIndex: 100,
-    pointerEvents: 'none',
-    background: 'linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 100%)',
-  },
-  scorePanel: {
-    background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%)',
-    padding: '15px 30px',
-    borderRadius: 12,
-    border: '1px solid rgba(56, 189, 248, 0.3)',
-    boxShadow: '0 0 30px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)',
-  },
-  scoreLabel: {
-    color: 'rgba(148, 163, 184, 0.8)',
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 3,
-    marginBottom: 4,
-  },
-  scoreValue: {
-    color: '#38bdf8',
-    fontSize: 36,
-    fontWeight: 700,
-    textShadow: '0 0 20px rgba(56, 189, 248, 0.5)',
-    fontFamily: 'monospace',
-    letterSpacing: 2,
-  },
-  comboPanel: {
-    background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.9) 0%, rgba(139, 92, 246, 0.9) 100%)',
-    padding: '12px 25px',
-    borderRadius: 12,
-    border: '1px solid rgba(167, 139, 250, 0.5)',
-    boxShadow: '0 0 30px rgba(139, 92, 246, 0.3)',
-    animation: 'comboPopIn 0.3s ease-out',
-  },
-  comboText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: 700,
-    textShadow: '0 0 10px rgba(255,255,255,0.5)',
-  },
-
-  // Player
-  playerContainer: {
-    position: 'absolute',
-    bottom: 30,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    zIndex: 50,
-  },
-  player: {
-    position: 'relative',
-    width: 80,
-    height: 60,
-    filter: 'drop-shadow(0 0 20px rgba(56, 189, 248, 0.5))',
-  },
-  playerBody: {
-    position: 'absolute',
-    bottom: 0,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    width: 0,
-    height: 0,
-    borderLeft: '40px solid transparent',
-    borderRight: '40px solid transparent',
-    borderBottom: '55px solid #1e3a5f',
-    filter: 'drop-shadow(0 0 5px rgba(56, 189, 248, 0.3))',
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      top: 15,
-      left: -25,
-      width: 0,
-      height: 0,
-      borderLeft: '25px solid transparent',
-      borderRight: '25px solid transparent',
-      borderBottom: '40px solid #2563eb',
-    },
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      top: 25,
-      left: -15,
-      width: 0,
-      height: 0,
-      borderLeft: '15px solid transparent',
-      borderRight: '15px solid transparent',
-      borderBottom: '25px solid #38bdf8',
-    },
-  },
-  playerCannon: {
-    position: 'absolute',
-    bottom: 50,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    width: 8,
-    height: 30,
-    background: 'linear-gradient(180deg, #60a5fa 0%, #2563eb 100%)',
-    borderRadius: '4px 4px 0 0',
-    boxShadow: '0 0 10px rgba(96, 165, 250, 0.5)',
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      top: -5,
-      left: '50%',
-      transform: 'translateX(-50%)',
-      width: 12,
-      height: 8,
-      background: '#38bdf8',
-      borderRadius: '3px 3px 0 0',
-    },
-  },
-  playerEngine: {
-    position: 'absolute',
-    bottom: -25,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    width: 20,
-    height: 25,
-    transformOrigin: 'bottom',
-    background: 'linear-gradient(180deg, #38bdf8 0%, #0ea5e9 30%, #f97316 60%, #ef4444 100%)',
-    borderRadius: '0 0 50% 50%',
-    filter: 'blur(3px)',
-    animation: 'engineFlicker 0.1s ease-in-out infinite',
-    boxShadow: '0 10px 30px rgba(249, 115, 22, 0.5)',
-  },
-  playerWings: {
-    position: 'absolute',
-    bottom: 10,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    width: 100,
-    height: 20,
-    '&::before, &::after': {
-      content: '""',
-      position: 'absolute',
-      width: 30,
-      height: 8,
-      background: 'linear-gradient(90deg, #1e3a5f 0%, #2563eb 100%)',
-      top: 0,
-    },
-    '&::before': {
-      left: -15,
-      transform: 'skewY(-10deg)',
-      borderRadius: '5px 0 0 5px',
-    },
-    '&::after': {
-      right: -15,
-      transform: 'skewY(10deg)',
-      borderRadius: '0 5px 5px 0',
-      background: 'linear-gradient(90deg, #2563eb 0%, #1e3a5f 100%)',
-    },
-  },
-
-  // Enemy
-  enemy: {
-    position: 'absolute',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    zIndex: 40,
-    animation: 'warpIn 0.5s ease-out, float 2s ease-in-out infinite',
-    filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
-  },
-  enemyGlow: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: 'translate(-50%, -50%)',
-    width: 80,
-    height: 80,
-    background: 'radial-gradient(circle, rgba(251, 191, 36, 0.3) 0%, transparent 70%)',
-    borderRadius: '50%',
-    animation: 'pulse 2s ease-in-out infinite',
-  },
-  chicken: {
-    fontSize: 55,
-    position: 'relative',
-    zIndex: 1,
-    textShadow: '0 5px 15px rgba(0,0,0,0.3)',
-  },
-  noteLabel: {
-    background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
-    color: '#1a1a2e',
-    padding: '6px 16px',
-    borderRadius: 25,
-    fontWeight: 800,
-    fontSize: 18,
-    marginTop: 5,
-    boxShadow: '0 4px 15px rgba(251, 191, 36, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)',
-    border: '2px solid rgba(255,255,255,0.2)',
-    letterSpacing: 1,
-  },
-
-  // Laser
-  laser: {
-    position: 'absolute',
-    width: 8,
-    background: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, #fbbf24 20%, #ef4444 100%)',
-    borderRadius: 4,
-    zIndex: 45,
-    pointerEvents: 'none',
-    animation: 'laserFire 0.2s ease-out forwards',
-    boxShadow: `
-      0 0 10px #fbbf24,
-      0 0 20px #fbbf24,
-      0 0 30px #ef4444,
-      0 0 40px #ef4444
-    `,
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: '50%',
-      transform: 'translateX(-50%)',
-      width: 20,
-      height: 20,
-      background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 70%)',
-      borderRadius: '50%',
-    },
-  },
-
-  // Particles
-  particle: {
-    position: 'absolute',
-    borderRadius: '50%',
-    pointerEvents: 'none',
-    animation: 'particleExplode 0.6s ease-out forwards',
-  },
-
-  // Score popup
-  scorePopup: {
-    position: 'absolute',
-    color: '#fbbf24',
-    fontSize: 28,
-    fontWeight: 800,
-    textShadow: '0 0 10px rgba(251, 191, 36, 0.8)',
-    pointerEvents: 'none',
-    animation: 'floatUp 0.8s ease-out forwards',
-    zIndex: 100,
-  },
-
-  // Overlays
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.9) 100%)',
-    zIndex: 200,
-  },
-
-  // Start screen
-  titleContainer: {
-    textAlign: 'center',
-    marginBottom: 40,
-  },
-  titleMain: {
-    fontSize: '5rem',
-    fontWeight: 900,
-    background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #ef4444 100%)',
-    backgroundClip: 'text',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    textShadow: 'none',
-    filter: 'drop-shadow(0 0 30px rgba(251, 191, 36, 0.5))',
-    marginBottom: 10,
-    letterSpacing: -2,
-    [theme.breakpoints.down('sm')]: {
-      fontSize: '2.5rem',
-    },
-  },
-  titleIcon: {
-    fontSize: '4rem',
-    margin: '0 15px',
-    filter: 'drop-shadow(0 0 20px rgba(251, 191, 36, 0.5))',
-  },
-  titleSub: {
-    fontSize: '1.4rem',
-    color: '#94a3b8',
-    letterSpacing: 8,
-    textTransform: 'uppercase',
-    marginTop: 10,
-  },
-  instructions: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    textAlign: 'center',
-    marginBottom: 50,
-    lineHeight: 2.2,
-    fontSize: '1.1rem',
-    maxWidth: 500,
-    '& strong': {
-      color: '#fbbf24',
-      fontWeight: 600,
-    },
-  },
-  instructionIcon: {
-    display: 'inline-block',
-    margin: '0 8px',
-    fontSize: '1.3rem',
-  },
-  startButton: {
-    fontSize: '1.4rem',
-    padding: '18px 60px',
-    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    color: '#fff',
-    fontWeight: 700,
-    borderRadius: 50,
-    boxShadow: '0 10px 40px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255,255,255,0.2)',
-    transition: 'all 0.3s ease',
-    border: 'none',
-    cursor: 'pointer',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    '&:hover': {
-      transform: 'translateY(-3px) scale(1.02)',
-      boxShadow: '0 15px 50px rgba(16, 185, 129, 0.5)',
-      background: 'linear-gradient(135deg, #34d399 0%, #10b981 100%)',
-    },
-  },
-
-  // Game over
-  gameOverTitle: {
-    fontSize: '5rem',
-    fontWeight: 900,
-    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-    backgroundClip: 'text',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    filter: 'drop-shadow(0 0 30px rgba(239, 68, 68, 0.5))',
-    marginBottom: 20,
-    animation: 'pulse 2s ease-in-out infinite',
-    [theme.breakpoints.down('sm')]: {
-      fontSize: '3rem',
-    },
-  },
-  statsContainer: {
-    display: 'flex',
-    gap: 40,
-    marginBottom: 50,
-  },
-  statBox: {
-    background: 'rgba(30, 41, 59, 0.8)',
-    padding: '20px 40px',
-    borderRadius: 16,
-    border: '1px solid rgba(148, 163, 184, 0.2)',
-    textAlign: 'center',
-  },
-  statLabel: {
-    color: 'rgba(148, 163, 184, 0.8)',
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 2,
-    marginBottom: 8,
-  },
-  statValue: {
-    fontSize: 48,
-    fontWeight: 800,
-    fontFamily: 'monospace',
-  },
-  statValueScore: {
-    color: '#fbbf24',
-    textShadow: '0 0 20px rgba(251, 191, 36, 0.5)',
-  },
-  statValueCombo: {
-    color: '#a78bfa',
-    textShadow: '0 0 20px rgba(167, 139, 250, 0.5)',
-  },
-  playAgainButton: {
-    fontSize: '1.2rem',
-    padding: '15px 50px',
-    background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-    color: '#fff',
-    fontWeight: 700,
-    borderRadius: 50,
-    boxShadow: '0 10px 40px rgba(59, 130, 246, 0.4)',
-    border: 'none',
-    cursor: 'pointer',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    transition: 'all 0.3s ease',
-    '&:hover': {
-      transform: 'translateY(-3px)',
-      boxShadow: '0 15px 50px rgba(59, 130, 246, 0.5)',
-    },
-  },
-
-  noteHint: {
-    position: 'absolute',
-    bottom: 100,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    color: 'rgba(255, 255, 255, 0.3)',
-    fontSize: 13,
-    textAlign: 'center',
-    pointerEvents: 'none',
-    letterSpacing: 1,
-  },
-
-  // Mode selector
-  modeSelector: {
-    marginBottom: 40,
-  },
-  modeButton: {
-    padding: '12px 30px',
-    fontSize: '1rem',
-    fontWeight: 600,
-    color: 'rgba(255, 255, 255, 0.7)',
-    background: 'rgba(30, 41, 59, 0.8)',
-    border: '1px solid rgba(148, 163, 184, 0.3)',
-    transition: 'all 0.3s ease',
-    '&:hover': {
-      background: 'rgba(59, 130, 246, 0.3)',
-      borderColor: 'rgba(59, 130, 246, 0.5)',
-    },
-  },
-  modeButtonActive: {
-    background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-    color: '#fff',
-    borderColor: '#3b82f6',
-    boxShadow: '0 0 20px rgba(59, 130, 246, 0.4)',
-    '&:hover': {
-      background: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)',
-      borderColor: '#60a5fa',
-    },
-  },
-  modeDescription: {
-    color: 'rgba(148, 163, 184, 0.8)',
-    fontSize: 14,
-    marginTop: 10,
-    letterSpacing: 1,
-  },
-
-  // Current mode indicator in HUD
-  modeIndicator: {
-    background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(51, 65, 85, 0.9) 100%)',
-    padding: '8px 20px',
-    borderRadius: 8,
-    border: '1px solid rgba(148, 163, 184, 0.2)',
-  },
-  modeIndicatorText: {
-    color: 'rgba(148, 163, 184, 0.9)',
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 2,
-  },
-
-  // Chord label (wider than note label)
-  chordLabel: {
-    background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-    color: '#fff',
-    padding: '6px 14px',
-    borderRadius: 25,
-    fontWeight: 800,
-    fontSize: 16,
-    marginTop: 5,
-    boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)',
-    border: '2px solid rgba(255,255,255,0.2)',
-    letterSpacing: 0,
-    whiteSpace: 'nowrap',
-  },
-}))
 
 // Available notes (C3 to C5)
 const AVAILABLE_NOTES = []
@@ -707,47 +113,47 @@ const chordsMatch = (detected, target) => {
   return false
 }
 
-const getParticleColors = () => ['#fbbf24', '#f59e0b', '#ef4444', '#ffffff', '#fb923c']
+// the displayed part of the piano, by the available width
+const getPiano = width => {
+  const [start, end] = width < 800 ? ['C3', 'B4'] : ['A0', 'C8']
+  const whites = countWhites(Midi.toMidi(start), Midi.toMidi(end) + 1)
+  const keyWidth = width / whites
+  return { start, end, keyWidth, height: Math.round(keyWidth * 6.2) }
+}
+
+const isWhite = midi => ![1, 3, 6, 8, 10].includes(midi % 12)
+
+// from start, up to and not including end
+const countWhites = (start, end) => {
+  let count = 0
+  for (let midi = start; midi < end; midi++) {
+    count += isWhite(midi)
+  }
+  return count
+}
+
+const getKeyX = (note, piano) => {
+  const start = Midi.toMidi(piano.start)
+  const end = Midi.toMidi(piano.end)
+  const midi = Math.min(Math.max(Midi.toMidi(note), start), end)
+  return (countWhites(start, midi) + (isWhite(midi) ? .5 : 0)) * piano.keyWidth
+}
 
 // memoized, because the game renders on every frame
-const Background = React.memo(function Background() {
-  const classes = useStyles()
-  const stars = useMemo(() => {
-    return Array.from({ length: 150 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      size: Math.random() * 2 + 1,
-      twinkle: Math.random() > 0.7,
-      delay: Math.random() * 5,
-    }))
-  }, [])
-
+const GamePiano = React.memo(function GamePiano({ start, end }) {
+  const notes = useNotes()
+  const sendNotes = useSendNotes()
+  const classNames = useMemo(() =>
+    Object.fromEntries(notes.map(n => [n, 'pressed']))
+  , [notes])
   return (
-    <>
-      <div className={classes.nebula} />
-      <div className={classes.starsContainer}>
-        {stars.map(star => (
-          <div
-            key={star.id}
-            className={`${classes.star} ${star.twinkle ? classes.starTwinkle : ''}`}
-            style={{
-              left: `${star.left}%`,
-              top: `${star.top}%`,
-              width: star.size,
-              height: star.size,
-              animationDelay: `${star.delay}s`,
-            }}
-          />
-        ))}
-      </div>
-      <div className={classes.gridOverlay} />
-    </>
+    <div className={styles.piano}>
+      <Piano startNote={start} endNote={end} classNames={classNames} {...sendNotes} />
+    </div>
   )
 })
 
 export default function ChickenInvaders() {
-  const classes = useStyles()
   const notes = useNotes()
   const [gameState, setGameState] = useState('start')
   const [gameMode, setGameMode] = useState('notes')
@@ -758,7 +164,7 @@ export default function ChickenInvaders() {
   const [lasers, setLasers] = useState([])
   const [particles, setParticles] = useState([])
   const [scorePopups, setScorePopups] = useState([])
-  const [isShaking, setIsShaking] = useState(false)
+  const [endReason, setEndReason] = useState('')
   const containerRef = useRef(null)
   const gameLoopRef = useRef(null)
   const spawnIntervalRef = useRef(null)
@@ -788,18 +194,11 @@ export default function ChickenInvaders() {
     return () => window.removeEventListener('resize', updateDimensions)
   }, [])
 
-  const playerX = dimensions.width / 2
-  const playerY = dimensions.height - 90
-
-  const triggerShake = useCallback(() => {
-    setIsShaking(true)
-    setTimeout(() => setIsShaking(false), 150)
-  }, [])
+  const piano = useMemo(() => getPiano(dimensions.width), [dimensions.width])
 
   const spawnParticles = useCallback((x, y) => {
-    const colors = getParticleColors()
-    const newParticles = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
-      const angle = (i / PARTICLE_COUNT) * Math.PI * 2
+    const newParticles = Array.from({ length: FEATHER_COUNT }, (_, i) => {
+      const angle = (i / FEATHER_COUNT) * Math.PI * 2
       const velocity = 50 + Math.random() * 100
       return {
         id: Date.now() + i + Math.random(),
@@ -807,8 +206,7 @@ export default function ChickenInvaders() {
         y,
         tx: Math.cos(angle) * velocity,
         ty: Math.sin(angle) * velocity,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        size: 4 + Math.random() * 8,
+        turn: Math.random() * 720 - 360,
       }
     })
     setParticles(prev => [...prev, ...newParticles])
@@ -839,7 +237,8 @@ export default function ChickenInvaders() {
     lastChordsRef.current = []
   }, [gameMode])
 
-  const endGame = useCallback(() => {
+  const endGame = useCallback((reason) => {
+    setEndReason(reason)
     setGameState('gameover')
     if (gameLoopRef.current) cancelAnimationFrame(gameLoopRef.current)
     if (spawnIntervalRef.current) clearInterval(spawnIntervalRef.current)
@@ -891,8 +290,8 @@ export default function ChickenInvaders() {
     const gameLoop = () => {
       setEnemies(prev => {
         const updated = prev.map(e => ({ ...e, y: e.y + ENEMY_SPEED }))
-        if (updated.some(e => e.y > dimensions.height - 140)) {
-          endGame()
+        if (updated.some(e => e.y > dimensions.height - piano.height - ENEMY_HEIGHT)) {
+          endGame('A chicken landed on your piano.')
           return prev
         }
         return updated
@@ -904,19 +303,20 @@ export default function ChickenInvaders() {
     return () => {
       if (gameLoopRef.current) cancelAnimationFrame(gameLoopRef.current)
     }
-  }, [gameState, endGame, dimensions.height])
+  }, [gameState, endGame, dimensions.height, piano.height])
 
   // Helper to hit an enemy
-  const hitEnemy = useCallback((targetEnemy, bonusMultiplier = 1) => {
-    // Fire laser
+  const hitEnemy = useCallback((targetEnemy, playedNotes, bonusMultiplier = 1) => {
+    // shoot from every played key
     const laserId = Date.now() + Math.random()
-    setLasers(prev => [...prev, {
+    setLasers(prev => [...prev, ...playedNotes.map(note => ({
       id: laserId,
-      startX: playerX,
-      startY: playerY,
+      note,
+      startX: getKeyX(note, piano),
+      startY: dimensions.height - piano.height,
       endX: targetEnemy.x,
       endY: targetEnemy.y + 40,
-    }])
+    }))])
 
     setTimeout(() => {
       setLasers(prev => prev.filter(l => l.id !== laserId))
@@ -924,7 +324,6 @@ export default function ChickenInvaders() {
 
     // Particles and effects
     spawnParticles(targetEnemy.x, targetEnemy.y + 20)
-    triggerShake()
 
     // Update combo
     if (comboTimeoutRef.current) clearTimeout(comboTimeoutRef.current)
@@ -943,7 +342,7 @@ export default function ChickenInvaders() {
 
     // Remove enemy
     setEnemies(prev => prev.filter(e => e.id !== targetEnemy.id))
-  }, [playerX, playerY, combo, spawnParticles, triggerShake, spawnScorePopup])
+  }, [piano, dimensions.height, combo, spawnParticles, spawnScorePopup])
 
   // Handle note input (notes mode)
   useEffect(() => {
@@ -966,10 +365,9 @@ export default function ChickenInvaders() {
       if (matchingEnemies.length > 0) {
         // Pick a random one from matching enemies
         const targetEnemy = matchingEnemies[Math.floor(Math.random() * matchingEnemies.length)]
-        hitEnemy(targetEnemy)
+        hitEnemy(targetEnemy, [playedNote])
       } else {
-        // Wrong note
-        endGame()
+        endGame(`You played ${formatNote(playedNote)}, and no chicken asked for it.`)
       }
     })
   }, [notes, enemies, gameState, gameMode, endGame, hitEnemy])
@@ -1008,7 +406,7 @@ export default function ChickenInvaders() {
 
       if (matchingEnemies.length > 0) {
         const targetEnemy = matchingEnemies[Math.floor(Math.random() * matchingEnemies.length)]
-        hitEnemy(targetEnemy, gameMode === 'complex' ? 1.5 : 1)
+        hitEnemy(targetEnemy, notes, gameMode === 'complex' ? 1.5 : 1)
         foundMatch = true
         lastChordsRef.current = [...detectedChords]
         return
@@ -1017,217 +415,110 @@ export default function ChickenInvaders() {
 
     // Wrong chord - only end game if there are enemies on screen
     if (!foundMatch && enemies.some(e => e.type === 'chord')) {
-      endGame()
+      endGame(`You played ${detectedChords[0]}, and no chicken asked for it.`)
     }
 
     lastChordsRef.current = [...detectedChords]
-  }, [detectedChords, enemies, gameState, gameMode, notes.length, endGame, hitEnemy])
+  }, [detectedChords, enemies, gameState, gameMode, notes, endGame, hitEnemy])
 
   // Laser geometry
   const getLaserStyle = (laser) => {
     const dx = laser.endX - laser.startX
     const dy = laser.endY - laser.startY
     const length = Math.sqrt(dx * dx + dy * dy)
-    const angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI) - 90
 
     return {
-      left: laser.startX - 4,
+      left: laser.startX,
       top: laser.startY,
       height: length,
       transform: `rotate(${angle}deg)`,
-      transformOrigin: 'top center',
     }
   }
 
+  const isPlaying = gameState === 'playing'
+  const points = `${score.toLocaleString('en')} ${score === 1 ? 'point' : 'points'}`
+
   return (
-    <div
-      className={`${classes.root} ${isShaking ? classes.shaking : ''}`}
-      ref={containerRef}
+    <Page
+      caption={isPlaying
+        ? <>
+            {points}
+            {combo > 1 && <span className={styles.combo}>{combo} in a row</span>}
+          </>
+        : 'Defend your piano'}
+      actions={isPlaying
+        ? <Button onClick={() => setGameState('start')}>Stop</Button>
+        : <ToggleButtonGroup exclusive aria-label="Difficulty" value={gameMode}
+            onChange={(e, mode) => {
+              // null means the selected button was clicked again
+              if (mode !== null) {
+                setGameMode(mode)
+                setGameState('start')
+              }
+            }}>
+            {Object.entries(MODES).map(([key, mode]) => (
+              <ToggleButton key={key} value={key}>{mode.name}</ToggleButton>
+            ))}
+          </ToggleButtonGroup>}
     >
-      {/* Background layers */}
-      <Background />
-
-      {/* HUD */}
-      {gameState === 'playing' && (
-        <div className={classes.hud}>
-          <div className={classes.scorePanel}>
-            <div className={classes.scoreLabel}>Score</div>
-            <div className={classes.scoreValue}>{String(score).padStart(6, '0')}</div>
-          </div>
-          <div className={classes.modeIndicator}>
-            <div className={classes.modeIndicatorText}>{MODES[gameMode].name} Mode</div>
-          </div>
-          {combo > 1 && (
-            <div className={classes.comboPanel}>
-              <div className={classes.comboText}>{combo}x COMBO!</div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Enemies */}
-      {enemies.map(enemy => (
-        <div
-          key={enemy.id}
-          className={classes.enemy}
-          style={{ left: 0, top: 0, translate: `${enemy.x - 35}px ${enemy.y}px` }}
-        >
-          <div className={classes.enemyGlow} />
-          <span className={classes.chicken}>🐔</span>
-          <span className={enemy.type === 'chord' ? classes.chordLabel : classes.noteLabel}>
+      <div className={styles.game} ref={containerRef}
+        style={{'--key-w': `${piano.keyWidth}px`, '--piano-h': `${piano.height}px`}}>
+        {isPlaying && enemies.map(enemy => (
+          <div key={enemy.id} className={styles.enemy}
+            style={{translate: `${enemy.x}px ${enemy.y}px`}}>
+            <Chicken className={styles.chicken} />
             {enemy.type === 'chord' ? formatChord(enemy.target) : formatNote(enemy.target)}
-          </span>
-        </div>
-      ))}
-
-      {/* Lasers */}
-      {lasers.map(laser => (
-        <div
-          key={laser.id}
-          className={classes.laser}
-          style={getLaserStyle(laser)}
-        />
-      ))}
-
-      {/* Particles */}
-      {particles.map(p => (
-        <div
-          key={p.id}
-          className={classes.particle}
-          style={{
-            left: p.x,
-            top: p.y,
-            width: p.size,
-            height: p.size,
-            background: p.color,
-            boxShadow: `0 0 ${p.size}px ${p.color}`,
-            '--tx': `${p.tx}px`,
-            '--ty': `${p.ty}px`,
-          }}
-        />
-      ))}
-
-      {/* Score popups */}
-      {scorePopups.map(popup => (
-        <div
-          key={popup.id}
-          className={classes.scorePopup}
-          style={{ left: popup.x - 30, top: popup.y }}
-        >
-          +{popup.points}
-        </div>
-      ))}
-
-      {/* Player */}
-      {gameState === 'playing' && (
-        <div className={classes.playerContainer}>
-          <div className={classes.player}>
-            <div className={classes.playerWings} />
-            <div className={classes.playerBody} />
-            <div className={classes.playerCannon} />
-            <div className={classes.playerEngine} />
           </div>
-        </div>
-      )}
+        ))}
 
-      {/* Note hint */}
-      {gameState === 'playing' && (
-        <div className={classes.noteHint}>
-          {gameMode === 'notes'
-            ? 'Play the note shown on each chicken to destroy it'
-            : `Play the ${gameMode === 'triads' ? 'triad chord' : 'chord'} shown to destroy chickens`
-          }
-        </div>
-      )}
+        {lasers.map(laser => (
+          <div key={laser.id + laser.note} className={styles.shot} style={getLaserStyle(laser)} />
+        ))}
 
-      {/* Start Screen */}
-      {gameState === 'start' && (
-        <div className={classes.overlay}>
-          <div className={classes.titleContainer}>
-            <div className={classes.titleMain}>
-              <span className={classes.titleIcon}>🐔</span>
-              C-hicken Invaders
-              <span className={classes.titleIcon}>🎹</span>
-            </div>
-            <div className={classes.titleSub}>A Musical Space Battle</div>
-          </div>
+        {particles.map(p => (
+          <div key={p.id} className={styles.feather}
+            style={{
+              left: p.x,
+              top: p.y,
+              '--tx': `${p.tx}px`,
+              '--ty': `${p.ty}px`,
+              '--turn': `${p.turn}deg`,
+            }} />
+        ))}
 
-          <div className={classes.modeSelector}>
-            <ButtonGroup>
-              {Object.entries(MODES).map(([key, mode]) => (
-                <Button
-                  key={key}
-                  className={`${classes.modeButton} ${gameMode === key ? classes.modeButtonActive : ''}`}
-                  onClick={() => setGameMode(key)}
-                >
-                  {mode.name}
-                </Button>
-              ))}
-            </ButtonGroup>
-            <div className={classes.modeDescription}>
-              {MODES[gameMode].description}
-            </div>
+        {scorePopups.map(popup => (
+          <div key={popup.id} className={styles.points} style={{left: popup.x, top: popup.y}}>
+            +{popup.points}
           </div>
+        ))}
 
-          <div className={classes.instructions}>
-            {gameMode === 'notes' ? (
-              <>
-                <span className={classes.instructionIcon}>🎹</span>
-                <strong>Play the correct note</strong> to shoot chickens
-              </>
-            ) : (
-              <>
-                <span className={classes.instructionIcon}>🎹</span>
-                <strong>Play the correct {gameMode === 'triads' ? 'chord' : 'chord'}</strong> to shoot chickens
-              </>
-            )}
-            <br />
-            <span className={classes.instructionIcon}>❌</span>
-            Wrong {gameMode === 'notes' ? 'note' : 'chord'} = <strong>Game Over</strong>
-            <br />
-            <span className={classes.instructionIcon}>⚡</span>
-            Chain hits for <strong>combo multipliers</strong>
-            <br />
-            <span className={classes.instructionIcon}>🛡️</span>
-            Don't let them reach the bottom!
-          </div>
-          <Button className={classes.startButton} onClick={() => startGame(gameMode)}>
-            Start Mission
-          </Button>
-        </div>
-      )}
-
-      {/* Game Over Screen */}
-      {gameState === 'gameover' && (
-        <div className={classes.overlay}>
-          <div className={classes.gameOverTitle}>MISSION FAILED</div>
-          <div className={classes.modeIndicator} style={{ marginBottom: 20 }}>
-            <div className={classes.modeIndicatorText}>{MODES[gameMode].name} Mode</div>
-          </div>
-          <div className={classes.statsContainer}>
-            <div className={classes.statBox}>
-              <div className={classes.statLabel}>Final Score</div>
-              <div className={`${classes.statValue} ${classes.statValueScore}`}>{score}</div>
-            </div>
-            <div className={classes.statBox}>
-              <div className={classes.statLabel}>Max Combo</div>
-              <div className={`${classes.statValue} ${classes.statValueCombo}`}>{maxCombo}x</div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 20 }}>
-            <Button className={classes.playAgainButton} onClick={() => startGame(gameMode)}>
-              Try Again
-            </Button>
-            <Button
-              className={classes.playAgainButton}
-              style={{ background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)' }}
-              onClick={() => setGameState('start')}
-            >
-              Change Mode
+        {gameState === 'start' && (
+          <div className={styles.screen}>
+            <Chicken className={styles.chicken} />
+            <h2>C-hicken Invaders</h2>
+            <p>{MODES[gameMode].description} One mistake ends the game.</p>
+            <Button variant="contained" color="primary" onClick={() => startGame(gameMode)}>
+              Start
             </Button>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {gameState === 'gameover' && (
+          <div className={styles.screen}>
+            <h2>{points}</h2>
+            <p>
+              {endReason}
+              {maxCombo > 1 && ` Your best streak was ${maxCombo} in a row.`}
+            </p>
+            <Button variant="contained" color="primary" onClick={() => startGame(gameMode)}>
+              Play again
+            </Button>
+          </div>
+        )}
+
+        <GamePiano start={piano.start} end={piano.end} />
+      </div>
+    </Page>
   )
 }
