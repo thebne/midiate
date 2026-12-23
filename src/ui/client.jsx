@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector, useDispatch, shallowEqual } from 'react-redux'
 import clsx from 'clsx'
 import Snackbar from '@material-ui/core/Snackbar'
 import Button from '@material-ui/core/Button'
@@ -65,7 +65,9 @@ function Client() {
       }
     })
     return configs
-  })
+    // a new object is built every time, so compare its contents. otherwise the
+    // whole client re-renders on every MIDI event
+  }, shallowEqual)
 
   // Initialize apps once on mount - memoized to prevent recreation
   const { apps, statusBar, drawer, backgroundTasks } = useMemo(() => {

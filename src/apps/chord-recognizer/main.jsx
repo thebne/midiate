@@ -42,6 +42,16 @@ const useStyles = makeStyles(theme => ({
     fontFamily: "'Baloo Tamma 2', cursive",
     transform: "translate(50%, 50%) scale(1)",
   },
+  stage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+    // for cqmin units
+    containerType: "size",
+  },
   smallDetection: {
     fontFamily: "'Baloo Tamma 2', cursive",
     transform: "translateY(10%) scale(.25)",
@@ -68,27 +78,22 @@ const useStyles = makeStyles(theme => ({
     width: "100%",
     height: "100%",
   },
+  // these move an element around the <svg>, which is done on the GPU. animating
+  // the <svg> or anything inside it needs layout of its text on every frame
   "animation-enter": {
-    "& > $detection": {
-      transform: "translate(50%, 50%) scale(0)",
-    }
+    transform: "scale(0)",
   },
   "animation-enter-active": {
-    "& > $detection": {
-      transform: "translate(50%, 50%) scale(1)",
-      transition: "transform 150ms",
-    }
+    transform: "scale(1)",
+    transition: "transform 150ms",
   },
   "animation-exit": {
-    "& > $detection": {
-      transform: "translate(50%, 50%) scale(1)",
-    }
+    transform: "scale(1)",
   },
   "animation-exit-active": {
-    "& > $detection": {
-      transform: "translate(50%, -10%) scale(.4)",
-      transition: "transform 4s ease-out",
-    }
+    // 100cqmin is the size of the svg's contents (100 units)
+    transform: "translateY(-60cqmin) scale(.4)",
+    transition: "transform 4s ease-out",
   },
   '@keyframes welcomeIn': {
     from: {
@@ -131,6 +136,7 @@ export default function App() {
 }
 
 function FrontPage() {
+  const classes = useStyles()
   const [chords, id] = useChords()
   useNoSleep()
 
@@ -138,7 +144,9 @@ function FrontPage() {
     <Fragment>
       <Welcome />
       <History />
-      <Animations chords={chords} id={id} />
+      <div className={classes.stage}>
+        <Animations chords={chords} id={id} />
+      </div>
     </Fragment>
 	)
 }
@@ -224,12 +232,8 @@ const Animations = React.memo(function({chords, id}) {
             exitActive: classes['animation-exit-active'],
           }}
           >
-          <svg 
-            viewBox="0 0 100 100" 
-            className={classes.svg}
-            style={{
-              zIndex: 100 + id,
-              }} >
+          <div className={classes.svg} style={{zIndex: 100 + id}}>
+          <svg viewBox="0 0 100 100" className={classes.svg}>
             <g 
               className={classes.detection}>
               <ellipse rx={20} ry={10}
@@ -258,6 +262,7 @@ const Animations = React.memo(function({chords, id}) {
                 )}
             </g>
           </svg>
+          </div>
         </CSSTransition>}
   </TransitionGroup>
   )
@@ -384,32 +389,3 @@ const ChordDetectionRangeDialog = function (
       </Dialog>
   )
 }
-
-export function BackgroundTask() {
-  const [chords, id] = useChords()
-  const [, setChordHistory] = useChordHistory()
-
-  useEffect(() => {
-    if (!chords.length)
-      return
-    setChordHistory(chordHistory => {
-      let newHistory = [...chordHistory]
-      // update
-      if (newHistory[newHistory.length - 1] 
-        && newHistory[newHistory.length - 1].id === id) {
-        newHistory[newHistory.length - 1].chords = chords
-        return newHistory
-      }
-      // shrink
-      if (newHistory.length > 10)
-        newHistory = newHistory.slice(newHistory.length - 10)
-      // add
-      return newHistory.concat({chords, id})
-    })
-  }, [chords, id, setChordHistory])
-
-  return null
-}
-
-export { default as config } from './config'
-export { default as StatusBar } from './statusBar'

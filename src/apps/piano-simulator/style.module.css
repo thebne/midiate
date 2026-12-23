@@ -1,5 +1,5 @@
 .note {
-  text-shadow: 1px 1px #ffffffbb;
+  transition: opacity .3s;
 }
 
 .noteName {
@@ -11,8 +11,8 @@
 }
 
 .note.noteon {
-  color: #4f4;
+  opacity: 1;
 }
 .note.noteoff {
-  color: #f55;
+  opacity: .6;
 }

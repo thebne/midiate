@@ -85,8 +85,8 @@ const useStyles = makeStyles(theme => ({
       '100%': { transform: 'scale(1) rotate(0deg)', opacity: 1 },
     },
     '@keyframes engineFlicker': {
-      '0%, 100%': { opacity: 0.8, height: '25px' },
-      '50%': { opacity: 1, height: '35px' },
+      '0%, 100%': { opacity: 0.8, scale: '1 1' },
+      '50%': { opacity: 1, scale: '1 1.4' },
     },
   },
 
@@ -178,7 +178,6 @@ const useStyles = makeStyles(theme => ({
     borderRadius: 12,
     border: '1px solid rgba(56, 189, 248, 0.3)',
     boxShadow: '0 0 30px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)',
-    backdropFilter: 'blur(10px)',
   },
   scoreLabel: {
     color: 'rgba(148, 163, 184, 0.8)',
@@ -287,6 +286,7 @@ const useStyles = makeStyles(theme => ({
     transform: 'translateX(-50%)',
     width: 20,
     height: 25,
+    transformOrigin: 'bottom',
     background: 'linear-gradient(180deg, #38bdf8 0%, #0ea5e9 30%, #f97316 60%, #ef4444 100%)',
     borderRadius: '0 0 50% 50%',
     filter: 'blur(3px)',
@@ -422,7 +422,6 @@ const useStyles = makeStyles(theme => ({
     justifyContent: 'center',
     background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.9) 100%)',
     zIndex: 200,
-    backdropFilter: 'blur(8px)',
   },
 
   // Start screen
@@ -710,6 +709,43 @@ const chordsMatch = (detected, target) => {
 
 const getParticleColors = () => ['#fbbf24', '#f59e0b', '#ef4444', '#ffffff', '#fb923c']
 
+// memoized, because the game renders on every frame
+const Background = React.memo(function Background() {
+  const classes = useStyles()
+  const stars = useMemo(() => {
+    return Array.from({ length: 150 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      size: Math.random() * 2 + 1,
+      twinkle: Math.random() > 0.7,
+      delay: Math.random() * 5,
+    }))
+  }, [])
+
+  return (
+    <>
+      <div className={classes.nebula} />
+      <div className={classes.starsContainer}>
+        {stars.map(star => (
+          <div
+            key={star.id}
+            className={`${classes.star} ${star.twinkle ? classes.starTwinkle : ''}`}
+            style={{
+              left: `${star.left}%`,
+              top: `${star.top}%`,
+              width: star.size,
+              height: star.size,
+              animationDelay: `${star.delay}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className={classes.gridOverlay} />
+    </>
+  )
+})
+
 export default function ChickenInvaders() {
   const classes = useStyles()
   const notes = useNotes()
@@ -750,18 +786,6 @@ export default function ChickenInvaders() {
     updateDimensions()
     window.addEventListener('resize', updateDimensions)
     return () => window.removeEventListener('resize', updateDimensions)
-  }, [])
-
-  // Generate stars
-  const stars = useMemo(() => {
-    return Array.from({ length: 150 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      size: Math.random() * 2 + 1,
-      twinkle: Math.random() > 0.7,
-      delay: Math.random() * 5,
-    }))
   }, [])
 
   const playerX = dimensions.width / 2
@@ -1021,23 +1045,7 @@ export default function ChickenInvaders() {
       ref={containerRef}
     >
       {/* Background layers */}
-      <div className={classes.nebula} />
-      <div className={classes.starsContainer}>
-        {stars.map(star => (
-          <div
-            key={star.id}
-            className={`${classes.star} ${star.twinkle ? classes.starTwinkle : ''}`}
-            style={{
-              left: `${star.left}%`,
-              top: `${star.top}%`,
-              width: star.size,
-              height: star.size,
-              animationDelay: `${star.delay}s`,
-            }}
-          />
-        ))}
-      </div>
-      <div className={classes.gridOverlay} />
+      <Background />
 
       {/* HUD */}
       {gameState === 'playing' && (
@@ -1062,7 +1070,7 @@ export default function ChickenInvaders() {
         <div
           key={enemy.id}
           className={classes.enemy}
-          style={{ left: enemy.x - 35, top: enemy.y }}
+          style={{ left: 0, top: 0, translate: `${enemy.x - 35}px ${enemy.y}px` }}
         >
           <div className={classes.enemyGlow} />
           <span className={classes.chicken}>🐔</span>
@@ -1222,11 +1230,4 @@ export default function ChickenInvaders() {
       )}
     </div>
   )
-}
-
-export const config = {
-  id: 'chicken-invaders',
-  name: 'C-hicken Invaders',
-  description: 'Shoot chickens by playing the correct notes!',
-  showInMenu: true,
 }

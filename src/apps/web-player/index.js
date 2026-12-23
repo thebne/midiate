@@ -1,3 +1,4 @@
+import { lazyWithPreload } from '../../utils/react'
 import PlayCircleFilledIcon from '@material-ui/icons/PlayCircleFilled'
 
 export const config = {
@@ -6,6 +7,6 @@ export const config = {
   icon: PlayCircleFilledIcon,
 }
 
-export { default } from './default'
+export default lazyWithPreload(() => import('./default'))
 export { default as Drawer } from './drawer'
 export { default as BackgroundTask } from './backgroundTask'

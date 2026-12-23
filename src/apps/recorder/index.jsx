@@ -7,7 +7,6 @@ import { red, grey } from '@material-ui/core/colors'
 import { useLastEvent } from '../../api/events'
 import { useToggleStatusBarVisibility,
   useSessionValue } from '../../api/settings'
-import { writeMidi } from 'midi-file'
 
 const useEventHistory = () => 
   useSessionValue('eventHistory', [])
@@ -39,7 +38,8 @@ export default function () {
   const [shouldRecord, setShouldRecord] = useShouldRecord()
   const [startTime,] = useStartTime()
 
-  const downloadFile = useCallback(() => {
+  const downloadFile = useCallback(async () => {
+    const { writeMidi } = await import('midi-file')
     const output = writeMidi({
       header: {
         // 1 tick = 1ms = 1000 microseconds = 500,000 / 500
@@ -140,10 +140,7 @@ export function BackgroundTask() {
       || startTime >= lastEvent.receivedTime)
       return
 
-    setEventHistory(eventHistory => {
-      const newHistory = [...eventHistory]
-      return newHistory.concat(lastEvent)
-    })
+    setEventHistory(eventHistory => eventHistory.concat(lastEvent))
   }, [lastEvent, setEventHistory, shouldRecord, startTime])
 
   return null
@@ -153,10 +150,14 @@ export function StatusBar() {
   const [eventHistory,] = useEventHistory()
   const [shouldRecord,] = useShouldRecord()
   const [tick, setTick] = useState(true)
+  // blink only while recording
   useEffect(() => {
+    if (!shouldRecord) {
+      return
+    }
     const interval = setInterval(() => setTick(t => !t), 700)
     return () => clearInterval(interval)
-  }, [setTick])
+  }, [setTick, shouldRecord])
 
   if (!shouldRecord && !eventHistory.length)
     return null
